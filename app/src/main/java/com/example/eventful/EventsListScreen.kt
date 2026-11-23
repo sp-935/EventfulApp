@@ -1,0 +1,187 @@
+package com.example.eventful
+
+import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.eventful.events.EventItem
+import kotlin.jvm.java
+
+// Creates a list of events based on the events in the viewModel given in the parameter
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EventsListScreen(
+    viewModel: EventsViewModel,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        // Creates a top bar
+        // Currently just states the app's title
+        // ...but this will be changed later to provide more functionality
+        containerColor = Color.LightGray,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(text = "Eventful")
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.DarkGray,
+                    titleContentColor = Color.White
+                )
+            )
+        }
+    ) { innerPadding ->
+        Surface(
+            color = Color.White,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Creates a scrollable list of events based on the events in the viewModel
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // For each individual event, creates a card with the event's information
+                items(viewModel.events) { event ->
+                    EventCard(
+                        event = event,
+                        onFavoriteClick = { viewModel.toggleFavorite(event) }
+                   )
+                }
+            }
+        }
+    }
+
+
+}
+
+// Creates a card for the event listed in the parameter
+// Also takes in a parameter describing the function that occurs when the favorite button is pressed
+@Composable
+fun EventCard(
+    event: EventItem,
+    onFavoriteClick: () -> Unit
+) {
+    // Context variable, used to start the detail activity
+    val context = LocalContext.current
+
+    // Creates a card GUI element for each event
+    Card(
+        // When the card is clicked...
+        onClick = {
+            // it creates an explicit intent to start the detail activity
+            val intent = Intent(
+                context,
+                EventDetailActivity::class.java
+            )
+            // and adds the clicked event object to the intent
+            intent.putExtra(
+                EventDetailActivity.EVENT,
+                event
+            )
+
+            // and starts the next activity
+            context.startActivity(intent)
+        },
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(8.dp)
+    ) {
+        Column{
+            Box {
+                Image(
+                    // Just a visual placeholder for now
+                    painter = painterResource(event.imageResourceId),
+                    contentDescription = stringResource(event.imgDescription),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                )
+
+                // Overlays the favorite icon over the image in the upper-right corner
+                IconButton(
+                    // When clicked, it toggles the favorited status and applies it to the event's variable
+                    onClick = onFavoriteClick,
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .size(50.dp)
+                        .background(
+                            color = Color.White,
+                            shape = CircleShape
+                        )
+                        .align(Alignment.TopEnd)
+                ) {
+                    // Sets the icon as determined by favorited status
+                    Icon(
+                        painter = painterResource(
+                            if (event.favorite) R.drawable.favorite_full
+                            else R.drawable.favorite_empty
+                        ),
+                        contentDescription = stringResource(R.string.favorite),
+                        tint =
+                            if (event.favorite) Color(0xFFFCA9BF)
+                            else Color.Black
+                    )
+                }
+            }
+
+            // Displays the event's name, date, time, and location
+            Text(
+                text = stringResource(event.name),
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .padding(top = 8.dp)
+            )
+
+            Text(
+                text = stringResource(event.date),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+            )
+            Text(
+                text = stringResource(event.time),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+            )
+
+            Text(
+                text = stringResource(event.location),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .padding(bottom = 4.dp)
+            )
+        }
+    }
+}
