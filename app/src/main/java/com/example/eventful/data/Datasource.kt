@@ -2,11 +2,16 @@ package com.example.eventful.data
 
 import com.example.eventful.R
 import com.example.eventful.events.EventItem
+import java.net.HttpURLConnection
+import java.net.URL
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
 
 // Creates a datasource containing the list of events
 class Datasource {
     // This function loads each of the events in the list
-    fun loadEvents(): List<EventItem> {
+    fun loadEventsold(): List<EventItem> {
         // Since this is a simple prototype, I am simply creating the same event 5 times.
         return List(5) {
             EventItem(
@@ -35,4 +40,36 @@ class Datasource {
             )
         }
     }
+
+    fun loadEvents(): List<EventItem> {
+        println("!!!!!!!!!!Events fetch")
+        val jsonResponse = fetchEventsWithOkHttp()
+        println(jsonResponse)
+
+        return loadEventsold()
+    }
+
+
+
+    private fun fetchEventsWithOkHttp(): String? {
+        println("!!!!!!!!!!Hi")
+        val client = OkHttpClient()
+        val request = Request.Builder()
+            .url("http://frankie.desales.edu//courses/CS-333/projects26/eventful/getEvents.php")
+            .build()
+            println("!!!!!!!!!!Hi? Again?")
+        client.newCall(request).execute().use { response ->
+            println("!!!!!!!!!!DO you see this?")
+            if (!response.isSuccessful) {
+                println("!!!!!!!!!!Not successful")
+                throw IOException("Unexpected code $response")
+                return "Fail"
+            } else {
+                println("!!!!!!!!!!Success!")
+                return response.body?.string()
+            }
+
+        }
+    }
+
 }
