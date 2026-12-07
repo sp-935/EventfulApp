@@ -25,7 +25,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".EventDetailActivity"
+            android:name=".ui.EventDetailActivity"
             android:exported="false" />
     </application>
 

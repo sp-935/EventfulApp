@@ -9,21 +9,23 @@ data class EventItem(
     // Favorite: Boolean variable to determine if the event is favorited or not
     var favorite: Boolean = false,
 
-    // The rest of the variables are all Ints as they are all resources
+    // ID: Integer to easily identify the event
+    val id: Int,
 
-    // Drawable and String resources for the image and its description
+    // The images will simply use a placeholder
+    // until I better understand how to upload images to the database
     @DrawableRes var imageResourceId: Int,
     @StringRes var imgDescription: Int,
 
-    // String resources for the event's basic information seen in the event list and detail activities
-    @StringRes var name: Int,
-    @StringRes var date: Int,
-    @StringRes var time: Int,
-    @StringRes var location: Int,
+    // The rest of the variables describe the event information and are named accordingly
+        // Basic information
+    val name: String,
+    val date: String,
+    val time: String,
+    val location: String,
+        // Detailed information
+    val host: String,
+    val description: String,
+    @StringRes val tags: List<Int>
 
-    // String resources for the information described in the event detail activity
-    @StringRes var host: Int,
-    @StringRes var description: Int,
-    @StringRes var tags: List<Int>
-
-) : Serializable // In order to pass the event object between activities, it must be serializable
+)

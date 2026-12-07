@@ -2,74 +2,125 @@ package com.example.eventful.data
 
 import com.example.eventful.R
 import com.example.eventful.events.EventItem
-import java.net.HttpURLConnection
-import java.net.URL
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 // Creates a datasource containing the list of events
 class Datasource {
-    // This function loads each of the events in the list
-    fun loadEventsold(): List<EventItem> {
-        // Since this is a simple prototype, I am simply creating the same event 5 times.
-        return List(5) {
-            EventItem(
-                favorite = false,
-                R.drawable.background_placeholder,
-                imgDescription = R.string.imgDesc_ph,
-                name = R.string.name_ph,
-                date = R.string.date_ph,
-                time = R.string.time_ph,
-                location = R.string.location_ph,
-                host = R.string.host_ph,
-                description = R.string.description_ph,
-                tags = listOf(
-                    // There are many tags included to test the scrollability of the lazy row in the event detail activity
-                    R.string.tag1,
-                    R.string.tag2,
-                    R.string.tag3,
-                    R.string.tag4,
-                    R.string.tag5,
-                    R.string.tag6,
-                    R.string.tag7,
-                    R.string.tag8,
-                    R.string.tag9,
-                    R.string.tag10
-                )
-            )
-        }
-    }
-
-    fun loadEvents(): List<EventItem> {
-        println("!!!!!!!!!!Events fetch")
+    suspend fun loadEvents(): List<EventItem> {
+        println("!!!!!!!!!! Events fetch")
         val jsonResponse = fetchEventsWithOkHttp()
-        println(jsonResponse)
+        println("Response received: $jsonResponse")
 
-        return loadEventsold()
+        if (jsonResponse.isNullOrBlank()) {
+            println("!!!! Network fetch returned null or blank response, returning fallback events.")
+            return getFallbackEvents()
+        }
+
+        val events = parseJsonToEvent(jsonResponse)
+        return if (events.isNotEmpty()) events else getFallbackEvents()
     }
 
+    // This function parses the JSON string into a list of EventItem objects safely
+    fun parseJsonToEvent(jsonString: String): List<EventItem> {
+        val eventList = mutableListOf<EventItem>()
+        if (jsonString.isBlank()) return eventList
 
-
-    private fun fetchEventsWithOkHttp(): String? {
-        println("!!!!!!!!!!Hi")
-        val client = OkHttpClient()
-        val request = Request.Builder()
-            .url("http://frankie.desales.edu//courses/CS-333/projects26/eventful/getEvents.php")
-            .build()
-            println("!!!!!!!!!!Hi? Again?")
-        client.newCall(request).execute().use { response ->
-            println("!!!!!!!!!!DO you see this?")
-            if (!response.isSuccessful) {
-                println("!!!!!!!!!!Not successful")
-                throw IOException("Unexpected code $response")
-                return "Fail"
+        try {
+            val jsonArray = if (jsonString.trim().startsWith("[")) {
+                JSONArray(jsonString)
+            } else if (jsonString.trim().startsWith("{")) {
+                val rootObj = JSONObject(jsonString)
+                rootObj.optJSONArray("events") ?: rootObj.optJSONArray("data") ?: JSONArray()
             } else {
-                println("!!!!!!!!!!Success!")
-                return response.body?.string()
+                return eventList
             }
 
+            for (i in 0 until jsonArray.length()) {
+                val jsonObject = jsonArray.getJSONObject(i)
+
+                // Safe parsing with optString/optInt prevents JSONException on missing/null keys
+                val id = jsonObject.optInt("id", jsonObject.optString("id", "0").toIntOrNull() ?: (i + 1))
+                val nameStr = jsonObject.optString("name", "Event ${i + 1}")
+                val hostStr = jsonObject.optString("hostID", jsonObject.optString("host_id", "Host"))
+                val dateStr = jsonObject.optString("event_date", jsonObject.optString("date", ""))
+                val timeStr = jsonObject.optString("event_time", jsonObject.optString("time", ""))
+                val locationStr = jsonObject.optString("location", "")
+                val descriptionStr = jsonObject.optString("description", "")
+
+                val event = EventItem(
+                    favorite = false,
+                    id = id,
+                    imageResourceId = R.drawable.background_placeholder,
+                    imgDescription = R.string.imgDesc_ph,
+                    name = nameStr,
+                    date = dateStr,
+                    time = timeStr,
+                    location = locationStr,
+                    host = hostStr,
+                    description = descriptionStr,
+                    tags = listOf(
+                        R.string.tag1,
+                        R.string.tag2,
+                        R.string.tag3,
+                        R.string.tag4,
+                        R.string.tag5
+                    )
+                )
+                eventList.add(event)
+            }
+        } catch (e: Exception) {
+            println("!!!! Error parsing JSON: ${e.message}")
+            e.printStackTrace()
+        }
+
+        return eventList
+    }
+
+    private suspend fun fetchEventsWithOkHttp(): String? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val client = OkHttpClient()
+                val request = Request.Builder()
+                    .url("http://frankie.desales.edu/courses/CS-333/projects26/eventful/getEvents.php")
+                    .build()
+
+                println("!!!!! Sending request: $request")
+
+                client.newCall(request).execute().use { response ->
+                    println(":):):):)HTTP Code = ${response.code}")
+                    if (!response.isSuccessful) {
+                        return@withContext null
+                    }
+                    return@withContext response.body?.string()
+                }
+            } catch (e: Exception) {
+                println("!!!! Network error during OkHttp fetch: ${e.message}")
+                e.printStackTrace()
+                return@withContext null
+            }
         }
     }
 
+    private fun getFallbackEvents(): List<EventItem> {
+        return listOf(
+            EventItem(
+                favorite = false,
+                id = 1,
+                imageResourceId = R.drawable.background_placeholder,
+                imgDescription = R.string.imgDesc_ph,
+                name = "Sample Event 1",
+                date = "2026-03-01",
+                time = "10:00 AM",
+                location = "Main Campus",
+                host = "Student Council",
+                description = "Sample event description.",
+                tags = listOf(R.string.tag1, R.string.tag2)
+            )
+        )
+    }
 }

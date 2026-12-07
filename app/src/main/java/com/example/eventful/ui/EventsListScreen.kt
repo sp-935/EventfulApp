@@ -1,4 +1,4 @@
-package com.example.eventful
+package com.example.eventful.ui
 
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -33,6 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import com.example.eventful.EventsViewModel
+import com.example.eventful.R
 import com.example.eventful.events.EventItem
 import kotlin.jvm.java
 
@@ -41,6 +46,7 @@ import kotlin.jvm.java
 @Composable
 fun EventsListScreen(
     viewModel: EventsViewModel,
+    navController: NavController = rememberNavController(),
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -74,7 +80,10 @@ fun EventsListScreen(
                 items(viewModel.events) { event ->
                     EventCard(
                         event = event,
-                        onFavoriteClick = { viewModel.toggleFavorite(event) }
+                        onFavoriteClick = { viewModel.toggleFavorite(event) },
+                        onEventClick = { eventId ->
+                            navController.navigate("event-detail/$eventId")
+                        }
                    )
                 }
             }
@@ -89,7 +98,8 @@ fun EventsListScreen(
 @Composable
 fun EventCard(
     event: EventItem,
-    onFavoriteClick: () -> Unit
+    onFavoriteClick: () -> Unit,
+    onEventClick: (Int) -> Unit,
 ) {
     // Context variable, used to start the detail activity
     val context = LocalContext.current
@@ -98,19 +108,7 @@ fun EventCard(
     Card(
         // When the card is clicked...
         onClick = {
-            // it creates an explicit intent to start the detail activity
-            val intent = Intent(
-                context,
-                EventDetailActivity::class.java
-            )
-            // and adds the clicked event object to the intent
-            intent.putExtra(
-                EventDetailActivity.EVENT,
-                event
-            )
-
-            // and starts the next activity
-            context.startActivity(intent)
+            onEventClick(event.id)
         },
         modifier = Modifier
             .fillMaxSize()
@@ -157,7 +155,7 @@ fun EventCard(
 
             // Displays the event's name, date, time, and location
             Text(
-                text = stringResource(event.name),
+                text = event.name,
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 modifier = Modifier
@@ -166,18 +164,18 @@ fun EventCard(
             )
 
             Text(
-                text = stringResource(event.date),
+                text = event.date,
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
             )
             Text(
-                text = stringResource(event.time),
+                text = event.time,
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
             )
 
             Text(
-                text = stringResource(event.location),
+                text = event.location,
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
                     .padding(bottom = 4.dp)
