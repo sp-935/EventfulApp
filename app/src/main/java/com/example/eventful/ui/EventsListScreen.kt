@@ -1,7 +1,5 @@
 package com.example.eventful.ui
 
-import android.content.Intent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +34,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.eventful.EventsViewModel
 import com.example.eventful.R
 import com.example.eventful.events.EventItem
-import kotlin.jvm.java
 
 // Creates a list of events based on the events in the viewModel given in the parameter
 // It also stores the navigation controller to travel from list to details screen
@@ -55,11 +54,39 @@ fun EventsListScreen(
         // Currently just states the app's title
         // ...but this will be changed later to provide more functionality
         containerColor = Color.LightGray,
+        // TODO: Add search & new event buttons
         topBar = {
             TopAppBar(
                 title = {
                     Text(text = "Eventful")
                 },
+                actions = {
+                    // TODO: Add new event button
+                    IconButton(
+                        onClick = {
+                            // On click, navigates to add new event screen
+                        }) {
+                        Text(
+                            text = "+",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
+                    }
+
+                    // TODO: Add search/filter button
+                    IconButton(
+                        onClick = {
+                            // On click, navigates to filter screen
+                        }) {
+                        Icon(
+                            painter = painterResource(R.drawable.search),
+                            contentDescription = stringResource(R.string.search),
+                            tint = Color.White
+                        )
+                    }
+                }
+                ,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.DarkGray,
                     titleContentColor = Color.White
@@ -115,10 +142,18 @@ fun EventCard(
     ) {
         Column{
             Box {
-                Image(
-                    // Just a visual placeholder for now
-                    painter = painterResource(event.imageResourceId),
-                    contentDescription = stringResource(event.imgDescription),
+                // To incorporate the database image URL, it uses an async image
+                AsyncImage(
+                    // It uses the current context to load the image from the provided URL
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(event.imgUrl.ifBlank { null })
+                        // If the image cannot be loaded, it will use a placeholder
+                        .placeholder(R.drawable.background_placeholder)
+                        .error(R.drawable.background_placeholder)
+                        .crossfade(true)
+                        .build(),
+                    // If the description is blank, it will use the placeholder
+                    contentDescription = event.imgDescription.ifBlank { stringResource(R.string.imgDesc_ph) },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -168,7 +203,7 @@ fun EventCard(
                     .padding(horizontal = 8.dp)
             )
             Text(
-                text = event.time,
+                text = viewModel.convertTime(event.time),
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
             )

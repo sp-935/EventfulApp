@@ -1,19 +1,31 @@
 Just a list of things to do for the project still
 
-IMMEDIATELY
-- Get list of tags from database
-- Convert HostID to Host name
-- Convert time to more readable format
-    Use function for converting under viewmodel, just rewrites info to Month DD, YYYY format
-- Add filter functionality for host
+POSSIBLE
+- Filter system
+    - Search button opens filter activity and asks user what to search for
+        - For now, just get favorites & tags working I think
 - Add filter functionality for tags
+    - There is already a PHP for getting events based on tagID
+- Favorited events
+    - All events set to 0 by default
+    - onCreate: Get userFavorites based on userID, set favorited to 1 for events in list
+    - onDestroy: call OKHTTP to update userFavorites
+- New event button
+    - Forget about the administrator access for now
+    - Just make the button appear in the EventList that will navigate to a new screen
+        - Should this be an INTENT? Not sure yet
+    - New event will take user input and add to the database
+        - Not sure how this would function yet
+        - For now, creates a new object and displays variables in consoleLog?
+            - Will ask on Friday I guess
+
+IMMEDIATELY
+- Convert HostID to Host name
+- Add filter functionality for host
 
 SOON
 - Add search for event list
 - Add calendar activity
-- Add new event activity
-- Add favorites to userFavorites database
-    Save when user closes app
 - Switch title bar to say "Hello, "user"!"
 
 OPTIONAL

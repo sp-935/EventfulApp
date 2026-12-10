@@ -82,10 +82,12 @@ class EventsViewModel : ViewModel() {
     }
 
     // This simple function converts the time into XX:XX AM/PM format
-    fun convertTime(time: String) {
+    fun convertTime(time: String): String {
         val hourNum = time.substring(0, 2)
-        val minute = time.substring(2, 4)
+        val hour = if (hourNum.toInt() % 12 == 0) 12 else hourNum.toInt() % 12
+        val minute = time.substring(3, 5)
         val amPm = if (hourNum.toInt() < 12) "AM" else "PM"
 
+        return "$hour:$minute $amPm"
     }
 }

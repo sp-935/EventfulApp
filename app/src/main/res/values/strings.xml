@@ -5,6 +5,7 @@
     <string name="description">Description</string>
     <string name="tags">Tags</string>
     <string name="favorite">Favorite</string>"
+    <string name="search">Search</string>
 
     <!-- Names of events (PLACEHOLDER) -->
     <string name="imgDesc_ph">Image Description</string>

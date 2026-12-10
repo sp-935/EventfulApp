@@ -1,6 +1,5 @@
 package com.example.eventful.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.eventful.EventsViewModel
 import com.example.eventful.R
 import com.example.eventful.events.EventItem
@@ -109,13 +111,21 @@ fun EventDetailScreen(
         ) {
             item {
                 // Uses the dedicated image for the event's detail screen
-                Image(
-                    painter = painterResource(event.imageResourceId),
-                    contentDescription = stringResource(event.imgDescription),
+                AsyncImage(
+                    // It uses the current context to load the image from the provided URL
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(event.imgUrl.ifBlank { null })
+                        // If the image cannot be loaded, it will use a placeholder
+                        .placeholder(R.drawable.background_placeholder)
+                        .error(R.drawable.background_placeholder)
+                        .crossfade(true)
+                        .build(),
+                    // If the description is blank, it will use the placeholder
+                    contentDescription = event.imgDescription.ifBlank { stringResource(R.string.imgDesc_ph) },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(180.dp)
+                        .height(100.dp)
                 )
             }
 
@@ -135,8 +145,7 @@ fun EventDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
                 Text(
-                    // TODO: Convert time to a more readable format
-                    text = event.time,
+                    text = viewModel.convertTime(event.time),
                     fontSize = 18.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
@@ -187,7 +196,7 @@ fun EventDetailScreen(
                         ) {
                             Text(
                                 // TODO: On click, filter by tag
-                                text = stringResource(event.tags[index]),
+                                text = event.tags[index],
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }

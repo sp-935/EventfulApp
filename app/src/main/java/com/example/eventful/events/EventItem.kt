@@ -1,8 +1,10 @@
 package com.example.eventful.events
 
+import com.example.eventful.R
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import java.io.Serializable
+import androidx.compose.ui.res.stringResource
+
 
 // Creates a data class for the event object
 data class EventItem(
@@ -14,8 +16,8 @@ data class EventItem(
 
     // The images will simply use a placeholder
     // until I better understand how to upload images to the database
-    @DrawableRes var imageResourceId: Int,
-    @StringRes var imgDescription: Int,
+    var imgUrl: String = "",
+    var imgDescription: String = "",
 
     // The rest of the variables describe the event information and are named accordingly
         // Basic information
@@ -26,5 +28,5 @@ data class EventItem(
         // Detailed information
     val host: String,
     val description: String,
-    @StringRes val tags: List<Int>
+    val tags: List<String>
 )

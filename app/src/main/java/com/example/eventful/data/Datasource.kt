@@ -1,6 +1,5 @@
 package com.example.eventful.data
 
-import com.example.eventful.R
 import com.example.eventful.events.EventItem
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -45,38 +44,35 @@ class Datasource {
                 return eventList
             }
 
-            // WIth the JSON list, it will get the information from each category in the database
+            // With the JSON list, it will get the information from each category in the database
             for (i in 0 until jsonArray.length()) {
                 val jsonObject = jsonArray.getJSONObject(i)
 
                 val id = jsonObject.optInt("id", jsonObject.optString("id", "0").toIntOrNull() ?: (i + 1))
                 val nameStr = jsonObject.optString("name", "Event ${i + 1}")
-                val hostStr = jsonObject.optString("hostID", jsonObject.optString("host_id", "Host"))
-                val dateStr = jsonObject.optString("event_date", jsonObject.optString("date", ""))
-                val timeStr = jsonObject.optString("event_time", jsonObject.optString("time", ""))
+                val imgUrlStr = jsonObject.optString("image_url", "")
+                val imgDescStr = jsonObject.optString("image_description", "")
+                val hostStr = jsonObject.optString("host_id", "Host")
+                val dateStr = jsonObject.optString("event_date", "2000-01-01")
+                val timeStr = jsonObject.optString("event_time", "12:00:00")
                 val locationStr = jsonObject.optString("location", "")
                 val descriptionStr = jsonObject.optString("description", "")
                 // TODO: Get list of tags
+                val tagsStr = jsonObject.optString("tags", "")
 
                 // Converts all received information into an event object
                 val event = EventItem(
                     favorite = false,
                     id = id,
-                    imageResourceId = R.drawable.background_placeholder,
-                    imgDescription = R.string.imgDesc_ph,
+                    imgUrl = imgUrlStr,
+                    imgDescription = if (imgDescStr.isNotBlank()) imgDescStr else "Event image",
                     name = nameStr,
                     date = dateStr,
                     time = timeStr,
                     location = locationStr,
                     host = hostStr,
                     description = descriptionStr,
-                    tags = listOf(
-                        R.string.tag1,
-                        R.string.tag2,
-                        R.string.tag3,
-                        R.string.tag4,
-                        R.string.tag5
-                    )
+                    tags = tagsStr.split(",")
                 )
                 // Adds the new event object to the list of events
                 eventList.add(event)
@@ -90,12 +86,13 @@ class Datasource {
         return eventList
     }
 
+    // This function grabs the events from the server to grab the JSON of events
     private suspend fun fetchEventsWithOkHttp(): String? {
         return withContext(Dispatchers.IO) {
             try {
                 val client = OkHttpClient()
                 val request = Request.Builder()
-                    .url("http://frankie.desales.edu/courses/CS-333/projects26/eventful/getEvents.php")
+                    .url("http://frankie.desales.edu/courses/CS-333/projects26/eventful/getEventsJoined.php")
                     .build()
 
                 println("!!!!! Sending request: $request")
@@ -121,15 +118,15 @@ class Datasource {
             EventItem(
                 favorite = false,
                 id = 1,
-                imageResourceId = R.drawable.background_placeholder,
-                imgDescription = R.string.imgDesc_ph,
+                imgUrl = "",
+                imgDescription = "",
                 name = "Fallback Event",
                 date = "2026-03-01",
                 time = "10:00 AM",
                 location = "Main Campus",
                 host = "Student Council",
                 description = "Sample event description.",
-                tags = listOf(R.string.tag1, R.string.tag2)
+                tags = listOf("")
             )
         )
     }
