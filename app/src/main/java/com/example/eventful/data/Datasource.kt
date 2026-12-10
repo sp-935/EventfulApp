@@ -11,22 +11,27 @@ import org.json.JSONObject
 
 // Creates a datasource containing the list of events
 class Datasource {
+    // It will fetch the list of events from the database
     suspend fun loadEvents(): List<EventItem> {
         println("!!!!!!!!!! Events fetch")
+        // and return the list of events in the console
         val jsonResponse = fetchEventsWithOkHttp()
         println("Response received: $jsonResponse")
 
+        // If the response cannot return events, it will return a fallback list
         if (jsonResponse.isNullOrBlank()) {
             println("!!!! Network fetch returned null or blank response, returning fallback events.")
             return getFallbackEvents()
         }
 
+        // The response is converted into a list of event objects
         val events = parseJsonToEvent(jsonResponse)
         return if (events.isNotEmpty()) events else getFallbackEvents()
     }
 
     // This function parses the JSON string into a list of EventItem objects safely
     fun parseJsonToEvent(jsonString: String): List<EventItem> {
+        // Creates the list of events and list from JSON
         val eventList = mutableListOf<EventItem>()
         if (jsonString.isBlank()) return eventList
 
@@ -40,10 +45,10 @@ class Datasource {
                 return eventList
             }
 
+            // WIth the JSON list, it will get the information from each category in the database
             for (i in 0 until jsonArray.length()) {
                 val jsonObject = jsonArray.getJSONObject(i)
 
-                // Safe parsing with optString/optInt prevents JSONException on missing/null keys
                 val id = jsonObject.optInt("id", jsonObject.optString("id", "0").toIntOrNull() ?: (i + 1))
                 val nameStr = jsonObject.optString("name", "Event ${i + 1}")
                 val hostStr = jsonObject.optString("hostID", jsonObject.optString("host_id", "Host"))
@@ -51,7 +56,9 @@ class Datasource {
                 val timeStr = jsonObject.optString("event_time", jsonObject.optString("time", ""))
                 val locationStr = jsonObject.optString("location", "")
                 val descriptionStr = jsonObject.optString("description", "")
+                // TODO: Get list of tags
 
+                // Converts all received information into an event object
                 val event = EventItem(
                     favorite = false,
                     id = id,
@@ -71,6 +78,7 @@ class Datasource {
                         R.string.tag5
                     )
                 )
+                // Adds the new event object to the list of events
                 eventList.add(event)
             }
         } catch (e: Exception) {
@@ -78,6 +86,7 @@ class Datasource {
             e.printStackTrace()
         }
 
+        // Returns the list of events
         return eventList
     }
 
@@ -106,6 +115,7 @@ class Datasource {
         }
     }
 
+    // This function serves as a fallback in case the database cannot be reached
     private fun getFallbackEvents(): List<EventItem> {
         return listOf(
             EventItem(
@@ -113,7 +123,7 @@ class Datasource {
                 id = 1,
                 imageResourceId = R.drawable.background_placeholder,
                 imgDescription = R.string.imgDesc_ph,
-                name = "Sample Event 1",
+                name = "Fallback Event",
                 date = "2026-03-01",
                 time = "10:00 AM",
                 location = "Main Campus",

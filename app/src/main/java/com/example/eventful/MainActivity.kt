@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
                 // When the app starts, it takes events from the viewModel...
                 val viewModel: EventsViewModel = viewModel()
 
+                // And starts up the app's navigation
                 App()
             }
         }

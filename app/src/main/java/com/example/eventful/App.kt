@@ -15,9 +15,11 @@ import com.example.eventful.ui.EventsListScreen
 
 @Composable
 fun App() {
+    // Creates a navigation controller and establishes the viewmodel
     val navController = rememberNavController()
     val viewModel: EventsViewModel = viewModel()
 
+    // NavHost sets the event list screen as the first activity
     NavHost(
         navController = navController,
         startDestination = "event-list"
@@ -33,6 +35,7 @@ fun NavGraphBuilder.navigationGraph(
     navController: NavHostController,
     viewModel: EventsViewModel
 ) {
+    // For the event list, all it needs is the viewmodel and the navigation controller
     composable("event-list") {
         EventsListScreen(
             viewModel = viewModel,
@@ -40,10 +43,13 @@ fun NavGraphBuilder.navigationGraph(
         )
     }
 
+    // The event detail will need the event ID
     composable("event-detail/{eventID}") { entry ->
+        // With the event ID, the event is looked up from the viewmodel
         val eventId = entry.arguments?.getString("eventID")?.toIntOrNull()
         val event = eventId?.let { id -> viewModel.getEventByID(id) }
 
+        // And is passed to the details screen
         if (event != null) {
             EventDetailScreen(
                 event = event,

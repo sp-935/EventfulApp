@@ -29,22 +29,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.eventful.EventsViewModel
 import com.example.eventful.R
 import com.example.eventful.events.EventItem
 
+// This screen displays the details of an event based on the event object
+// It will also need a lambda for clicking the favorite button on this screen
+// And a navController for navigation to the previous screen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetailScreen(
     event: EventItem,
     onFavoriteClick: () -> Unit = {},
     navController: NavController? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: EventsViewModel = viewModel()
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
+                    // The main text will display the event's name
                     Text(
                         text = event.name,
                         fontWeight = FontWeight.Bold,
@@ -52,6 +59,7 @@ fun EventDetailScreen(
                     )
                 },
                 navigationIcon = {
+                    // The back button will take the user back to the previous screen
                     if (navController != null) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Text(
@@ -64,6 +72,7 @@ fun EventDetailScreen(
                     }
                 },
                 actions = {
+                    // The favorite button will toggle the event's favorite status
                     IconButton(
                         onClick = onFavoriteClick,
                         modifier = Modifier
@@ -99,6 +108,7 @@ fun EventDetailScreen(
                 .padding(innerPadding)
         ) {
             item {
+                // Uses the dedicated image for the event's detail screen
                 Image(
                     painter = painterResource(event.imageResourceId),
                     contentDescription = stringResource(event.imgDescription),
@@ -110,18 +120,22 @@ fun EventDetailScreen(
             }
 
             item {
+                // Displays host, date, time, and location
                 Text(
+                    // TODO: On click, filter by host
+                    // TODO: Convert host ID to host name
                     text = event.host,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)
                 )
                 Text(
-                    text = event.date,
+                    text = viewModel.convertDate(event.date),
                     fontSize = 18.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
                 Text(
+                    // TODO: Convert time to a more readable format
                     text = event.time,
                     fontSize = 18.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -132,8 +146,10 @@ fun EventDetailScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
 
+                // A spacer to separate main details from extra details
                 Spacer(modifier = Modifier.height(16.dp))
 
+                // Displays the description and tags
                 Text(
                     text = stringResource(R.string.description),
                     fontSize = 20.sp,
@@ -157,6 +173,7 @@ fun EventDetailScreen(
                 )
             }
 
+            // Creates a lazyRow for the tags
             item {
                 LazyRow(
                     modifier = Modifier
@@ -169,6 +186,7 @@ fun EventDetailScreen(
                             modifier = Modifier.padding(4.dp)
                         ) {
                             Text(
+                                // TODO: On click, filter by tag
                                 text = stringResource(event.tags[index]),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )

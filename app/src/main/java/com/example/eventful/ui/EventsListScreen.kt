@@ -42,6 +42,7 @@ import com.example.eventful.events.EventItem
 import kotlin.jvm.java
 
 // Creates a list of events based on the events in the viewModel given in the parameter
+// It also stores the navigation controller to travel from list to details screen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsListScreen(
@@ -100,10 +101,8 @@ fun EventCard(
     event: EventItem,
     onFavoriteClick: () -> Unit,
     onEventClick: (Int) -> Unit,
+    viewModel: EventsViewModel = viewModel()
 ) {
-    // Context variable, used to start the detail activity
-    val context = LocalContext.current
-
     // Creates a card GUI element for each event
     Card(
         // When the card is clicked...
@@ -164,7 +163,7 @@ fun EventCard(
             )
 
             Text(
-                text = event.date,
+                text = viewModel.convertDate(event.date),
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
             )

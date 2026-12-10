@@ -56,4 +56,36 @@ class EventsViewModel : ViewModel() {
     fun getEventByID(id: Int): EventItem? {
         return _events.find { it.id == id }
     }
+
+    // This simple function converts the date string into a Month DD, YYYY format
+    fun convertDate(date: String): String {
+        val day = date.substring(8, 10)
+        val monthNum = date.substring(5, 7)
+        val month = when (monthNum) {
+            "01" -> "January"
+            "02" -> "February"
+            "03" -> "March"
+            "04" -> "April"
+            "05" -> "May"
+            "06" -> "June"
+            "07" -> "July"
+            "08" -> "August"
+            "09" -> "September"
+            "10" -> "October"
+            "11" -> "November"
+            "12" -> "December"
+            else -> "Invalid Month"
+        }
+        val year = date.substring(0, 4)
+
+        return "$month $day, $year"
+    }
+
+    // This simple function converts the time into XX:XX AM/PM format
+    fun convertTime(time: String) {
+        val hourNum = time.substring(0, 2)
+        val minute = time.substring(2, 4)
+        val amPm = if (hourNum.toInt() < 12) "AM" else "PM"
+
+    }
 }

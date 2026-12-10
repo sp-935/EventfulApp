@@ -27,5 +27,4 @@ data class EventItem(
     val host: String,
     val description: String,
     @StringRes val tags: List<Int>
-
 )
