@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.eventful.ui.EventDetailScreen
 import com.example.eventful.ui.EventsListScreen
+import com.example.eventful.ui.FilterOptionScreen
 
 @Composable
 fun App() {
@@ -57,5 +58,11 @@ fun NavGraphBuilder.navigationGraph(
                 navController = navController
             )
         }
+    }
+
+    composable("filter-opt") {
+        FilterOptionScreen(
+            navController = navController
+        )
     }
 }

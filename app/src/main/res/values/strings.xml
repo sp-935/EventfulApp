@@ -4,8 +4,12 @@
     <!-- GUI -->
     <string name="description">Description</string>
     <string name="tags">Tags</string>
-    <string name="favorite">Favorite</string>"
+    <string name="favorite">Favorite</string>
     <string name="search">Search</string>
+    <string name="filter_options">Filter Options</string>
+    <string name="filter_event">Event Name</string>
+    <string name="filter_tag_text">Select a tag</string>
+    <string name="filter_favorite">View favorites only?</string>
 
     <!-- Names of events (PLACEHOLDER) -->
     <string name="imgDesc_ph">Image Description</string>

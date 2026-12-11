@@ -61,10 +61,9 @@ fun EventsListScreen(
                     Text(text = "Eventful")
                 },
                 actions = {
-                    // TODO: Add new event button
                     IconButton(
                         onClick = {
-                            // On click, navigates to add new event screen
+                            // TODO: On click, navigates to add new event screen
                         }) {
                         Text(
                             text = "+",
@@ -74,10 +73,10 @@ fun EventsListScreen(
                         )
                     }
 
-                    // TODO: Add search/filter button
                     IconButton(
                         onClick = {
-                            // On click, navigates to filter screen
+                            // TODO: On click, navigates to filter screen
+                            navController.navigate("filter-opt")
                         }) {
                         Icon(
                             painter = painterResource(R.drawable.search),
@@ -85,8 +84,7 @@ fun EventsListScreen(
                             tint = Color.White
                         )
                     }
-                }
-                ,
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.DarkGray,
                     titleContentColor = Color.White

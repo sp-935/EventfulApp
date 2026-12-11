@@ -57,6 +57,24 @@ class EventsViewModel : ViewModel() {
         return _events.find { it.id == id }
     }
 
+    // This function returns a list of all tags with no duplicates
+    fun getTags(): List<String> {
+        return _events
+            .flatMap { it.tags }
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+    }
+
+    fun getHosts(): List<String> {
+        return _events
+            .map { it.host.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+    }
+
     // This simple function converts the date string into a Month DD, YYYY format
     fun convertDate(date: String): String {
         val day = date.substring(8, 10)
