@@ -1,14 +1,19 @@
 package com.example.eventful.ui
 
+import android.view.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -17,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -38,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -101,6 +108,7 @@ fun FilterOptionScreen(
                     IconButton(
                         onClick = {
                             // TODO: On click, navigates to filtered screen
+                            navController.navigate("filter-results/$eventSearch/$favoriteSearch/$hostSearch/$tagSearch")
                         }
                     ) {
                         Icon(
@@ -111,7 +119,7 @@ fun FilterOptionScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.DarkGray,
+                    Color(0xFF51D3ED),
                     titleContentColor = Color.White
                 )
             )
@@ -179,13 +187,12 @@ fun FilterOptionScreen(
                             uncheckedThumbColor = Color.Gray,
                             uncheckedTrackColor = Color.White,
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = Color.Blue
+                            checkedTrackColor = Color(0xFF51D3ED)
                         )
                     )
                 }
             }
 
-            // TODO: Text-based (Dropdown) search for host
             item{
                 Box(
                     modifier = Modifier
@@ -208,7 +215,7 @@ fun FilterOptionScreen(
                             label = { Text(text = "Host") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = hostExpanded) },
                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                                focusedBorderColor = Color.Blue,
+                                focusedBorderColor = Color(0xFF51D3ED),
                                 unfocusedBorderColor = Color.Gray
                             ),
                             keyboardOptions = KeyboardOptions.Default.copy(
@@ -260,7 +267,7 @@ fun FilterOptionScreen(
                             label = { Text(text = stringResource(R.string.tags)) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                             colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                                focusedBorderColor = Color.Blue,
+                                focusedBorderColor = Color(0xFF51D3ED),
                                 unfocusedBorderColor = Color.Gray
                             ),
                             modifier = Modifier
@@ -290,9 +297,84 @@ fun FilterOptionScreen(
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilteredScreen(
-
+    name: String,
+    favorite: Boolean,
+    host: String,
+    tag: String,
+    navController: NavController,
+    viewModel: EventsViewModel = viewModel(),
+    modifier: Modifier = Modifier,
 ) {
+    val filtered = viewModel.filterEvents(name, favorite, host, tag)
 
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    // Title text: Filter Options
+                    Text(
+                        text = stringResource(R.string.filter_options),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                },
+                // Navigation icon to go back to previous screen
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Text(
+                            text = "<",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFF51D3ED),
+                    titleContentColor = Color.White
+                )
+            )
+        }
+    ) { innerPadding ->
+        Surface(
+            color = Color.White,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            // Creates a scrollable list of events based on the events in the viewModel
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (filtered.isEmpty()) {
+                    item{
+                        Text(
+                            text = stringResource(R.string.filter_empty),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
+                        )
+                    }
+                } else {
+                    items(filtered) {event ->
+                        EventCard(
+                            event = event,
+                            onFavoriteClick = { viewModel.toggleFavorite(event) },
+                            onEventClick = { eventId ->
+                                navController.navigate("event-detail/$eventId")
+                            }
+                        )
+                    }
+                }
+                // For each individual event, creates a card with the event's information
+                items(viewModel.events) {
+                }
+            }
+        }
+    }
 }

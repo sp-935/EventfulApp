@@ -13,6 +13,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.eventful.ui.EventDetailScreen
 import com.example.eventful.ui.EventsListScreen
 import com.example.eventful.ui.FilterOptionScreen
+import com.example.eventful.ui.FilteredScreen
+import com.example.eventful.ui.LogInScreen
 
 @Composable
 fun App() {
@@ -23,7 +25,7 @@ fun App() {
     // NavHost sets the event list screen as the first activity
     NavHost(
         navController = navController,
-        startDestination = "event-list"
+        startDestination = "login"
     ) {
         navigationGraph(
             navController = navController,
@@ -36,9 +38,19 @@ fun NavGraphBuilder.navigationGraph(
     navController: NavHostController,
     viewModel: EventsViewModel
 ) {
+    composable("login") {
+        LogInScreen(
+            navController = navController
+        )
+    }
+
     // For the event list, all it needs is the viewmodel and the navigation controller
-    composable("event-list") {
+    composable("event-list/{id}") {
+        val idString = it.arguments?.getString("id") ?: ""
+        val id = idString.toIntOrNull() ?: 1
+
         EventsListScreen(
+            id = id,
             viewModel = viewModel,
             navController = navController
         )
@@ -62,6 +74,21 @@ fun NavGraphBuilder.navigationGraph(
 
     composable("filter-opt") {
         FilterOptionScreen(
+            navController = navController
+        )
+    }
+
+    composable("filter-results/{name}/{favorite}/{host}/{tag}") {
+        val name = it.arguments?.getString("name") ?: ""
+        val favoriteString = it.arguments?.getString("favorite") ?: "False"
+        val host = it.arguments?.getString("host") ?: ""
+        val tag = it.arguments?.getString("tag") ?: ""
+
+        FilteredScreen(
+            name = name,
+            favorite = favoriteString.toBoolean(),
+            host = host,
+            tag = tag,
             navController = navController
         )
     }

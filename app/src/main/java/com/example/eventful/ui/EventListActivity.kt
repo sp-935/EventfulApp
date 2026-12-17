@@ -45,6 +45,7 @@ import com.example.eventful.events.EventItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsListScreen(
+    id: Int,
     viewModel: EventsViewModel,
     navController: NavController = rememberNavController(),
     modifier: Modifier = Modifier
@@ -54,7 +55,6 @@ fun EventsListScreen(
         // Currently just states the app's title
         // ...but this will be changed later to provide more functionality
         containerColor = Color.LightGray,
-        // TODO: Add search & new event buttons
         topBar = {
             TopAppBar(
                 title = {
@@ -75,7 +75,7 @@ fun EventsListScreen(
 
                     IconButton(
                         onClick = {
-                            // TODO: On click, navigates to filter screen
+                            // On click, navigates to filter screen
                             navController.navigate("filter-opt")
                         }) {
                         Icon(
@@ -86,7 +86,7 @@ fun EventsListScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.DarkGray,
+                    containerColor = Color(0xFF51D3ED),
                     titleContentColor = Color.White
                 )
             )
@@ -103,7 +103,7 @@ fun EventsListScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 // For each individual event, creates a card with the event's information
-                items(viewModel.events) { event ->
+                items(viewModel.getUpcomingEvents()) { event ->
                     EventCard(
                         event = event,
                         onFavoriteClick = { viewModel.toggleFavorite(event) },

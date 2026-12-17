@@ -1,11 +1,6 @@
 Just a list of things to do for the project still
 
 POSSIBLE
-- Filter system
-    - Search button opens filter activity and asks user what to search for
-        - For now, just get favorites & tags working I think
-- Add filter functionality for tags
-    - There is already a PHP for getting events based on tagID
 - Favorited events
     - All events set to 0 by default
     - onCreate: Get userFavorites based on userID, set favorited to 1 for events in list
@@ -24,7 +19,6 @@ IMMEDIATELY
 - Add filter functionality for host
 
 SOON
-- Add search for event list
 - Add calendar activity
 - Switch title bar to say "Hello, "user"!"
 
@@ -32,3 +26,4 @@ OPTIONAL
 - Add map functionality for location?
 - Login screen
 - Settings/log out screen (On title click)
+- Filter: Add filter by date (past/present/future)

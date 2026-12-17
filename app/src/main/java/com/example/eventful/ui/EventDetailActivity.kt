@@ -97,7 +97,7 @@ fun EventDetailScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.DarkGray,
+                    containerColor = Color(0xFF51D3ED),
                     titleContentColor = Color.White
                 )
             )

@@ -1,15 +1,23 @@
 <resources>
-    <string name="app_name">Eventful</string>
+    <string name="app_name">Eventful!</string>
 
     <!-- GUI -->
+    <string name="login_welcome">Welcome to</string>
+    <string name="login_intro">Please log in.</string>
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="login_button">Log In</string>
+    <string name="login_error1">"ERROR:\n%s is empty."</string>
+    <string name="login_error2">"ERROR:\nUsername or password is incorrect."</string>
     <string name="description">Description</string>
     <string name="tags">Tags</string>
     <string name="favorite">Favorite</string>
     <string name="search">Search</string>
-    <string name="filter_options">Filter Options</string>
+    <string name="filter_options">Filter</string>
     <string name="filter_event">Event Name</string>
     <string name="filter_tag_text">Select a tag</string>
     <string name="filter_favorite">View favorites only?</string>
+    <string name="filter_empty">No events found!</string>
 
     <!-- Names of events (PLACEHOLDER) -->
     <string name="imgDesc_ph">Image Description</string>

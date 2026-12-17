@@ -130,4 +130,57 @@ class Datasource {
             )
         )
     }
+
+    // Function to check if user is in the database and return their user ID
+    suspend fun validateUser(
+        username: String,
+        password: String
+    ): Int? {
+        return withContext(Dispatchers.IO) {
+            try {
+                // Goes to the PHP URL to validate the user
+                val client = OkHttpClient()
+                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/validateUser.php?username=$username&password=$password"
+                val request = Request.Builder()
+                    .url(url)
+                    .build()
+
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@withContext null
+                    val body = response.body?.string() ?: return@withContext null
+
+                    // Print the server response in Logcat to see its format
+                    println("?????Server response: $body")
+
+                    val trimmed = body.trim()
+
+                    // Option A: If response is JSON (e.g. {"id": 1, ...})
+                    try {
+                        val json = JSONObject(trimmed)
+                        val id = json.optInt("id", json.optInt("userId", -1))
+                        if (id != -1) return@withContext id
+                    } catch (e: Exception) {
+                        // Not JSON, proceed to plain text check
+                    }
+
+                    // Option B: If response contains success / true, parse ID or return default
+                    if (trimmed.lowercase().contains("true") || trimmed.contains("success", ignoreCase = true)) {
+                        // If your PHP script returns something like "true,1", split by comma:
+                        val parts = trimmed.split(",")
+                        if (parts.size > 1) {
+                            return@withContext parts[1].trim().toIntOrNull()
+                        }
+                        // If it just returns success, you might need to fetch the ID or return 1 as a placeholder
+                        return@withContext 1
+                    }
+
+                    null
+                }
+            } catch (e: Exception) {
+                println("?????Network error during validateUser: ${e.message}")
+                e.printStackTrace()
+                null
+            }
+        }
+    }
 }
