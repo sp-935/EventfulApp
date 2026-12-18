@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +45,8 @@ import com.example.eventful.R
 // And viewModel for data transfer
 @Composable
 fun LogInScreen(
-    modifier: Modifier = Modifier,
     navController: NavHostController,
+    modifier: Modifier = Modifier,
     viewModel: EventsViewModel = viewModel()
 ) {
     // Variables/databases to help with logging in
@@ -62,8 +63,8 @@ fun LogInScreen(
     val errorIncorrect = stringResource(R.string.login_error2)
 
     // Variables to store the message and its color
-    var message by remember { mutableStateOf(defaultMessage) }
-    var messageColor by remember { mutableStateOf(Color.Black) }
+    var message by rememberSaveable { mutableStateOf(defaultMessage) }
+    var messageColor by rememberSaveable { mutableStateOf(Color.Black) }
 
     // Creates a basic column of text fields and a button
     Column(

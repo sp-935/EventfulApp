@@ -399,27 +399,47 @@ class EventsViewModel : ViewModel() {
         description: String,
         tags: Set<String>
     ) {
-        // Generates a unique ID (increment highest existing ID)
-        val nextId = (_events.maxOfOrNull { it.id } ?: 0) + 1
+        // If any values are blank, assigns a default value
+        val finalName = name.ifBlank { "Untitled Event" }
+        val finalDate = date.ifBlank { getTodayDateString() }
+        val finalTime = time.ifBlank { "12:00" }
+        val finalHost = host.ifBlank { "Unknown Host" }
+        val finalLocation = location
+        val finalDescription = description
+        val tagList = tags.toList()
 
-        // Creates a new event object
-        // If any fields were left blank in the creation process, default values are used
-        val newEvent = EventItem(
-            id = nextId,
-            name = name.ifBlank { "Untitled Event" },
-            date = date.ifBlank { getTodayDateString() },
-            time = time.ifBlank { "12:00" },
-            host = host.ifBlank { "Unknown Host" },
-            location = location,
-            description = description,
-            tags = tags.toList(),
-            // The image URL and description are not functional at this stage of the app
-            // So these are just placeholders
-            imgUrl = "",
-            imgDescription = "Event image"
-        )
+        viewModelScope.launch {
+            // Send request to server using saveEvent.php
+            val success = Datasource().saveEvent(
+                name = finalName,
+                date = finalDate,
+                time = finalTime,
+                host = finalHost,
+                location = finalLocation,
+                description = finalDescription,
+                tags = tagList
+            )
+            println("Event save success: $success")
 
-        // Adds event to the list (triggers UI recomposition automatically)
-        _events.add(newEvent)
+            // Generates a unique ID (increment highest existing ID)
+            val nextId = (_events.maxOfOrNull { it.id } ?: 0) + 1
+
+            // Creates a new event object
+            val newEvent = EventItem(
+                id = nextId,
+                name = finalName,
+                date = finalDate,
+                time = finalTime,
+                host = finalHost,
+                location = finalLocation,
+                description = finalDescription,
+                tags = tagList,
+                imgUrl = "",
+                imgDescription = "Event image"
+            )
+
+            // Adds event to the list
+            _events.add(newEvent)
+        }
     }
 }

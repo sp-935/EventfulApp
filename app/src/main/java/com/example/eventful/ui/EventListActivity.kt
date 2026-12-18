@@ -58,8 +58,8 @@ import com.example.eventful.events.EventItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsListScreen(
-    modifier: Modifier = Modifier,
     viewModel: EventsViewModel,
+    modifier: Modifier = Modifier,
     navController: NavController = rememberNavController()
 ) {
     // Variables to store context and dropdown expansion state (for log out)

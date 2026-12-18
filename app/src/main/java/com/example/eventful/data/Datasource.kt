@@ -311,4 +311,53 @@ class Datasource {
             }
         }
     }
+
+    // Saves a new event to the database
+    suspend fun saveEvent(
+        name: String,
+        date: String,
+        time: String,
+        host: String,
+        location: String,
+        description: String,
+        tags: List<String>
+    ): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                // Converts the provided information to a string to insert into the database
+                val client = OkHttpClient()
+                val tagsString = tags.joinToString(",")
+                val formBody = FormBody.Builder()
+                    .add("name", name)
+                    .add("event_date", date)
+                    .add("event_time", time)
+                    .add("host", host)
+                    .add("location", location)
+                    .add("description", description)
+                    .add("tags", tagsString)
+                    .build()
+
+                // Connects to the database
+                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/saveEvent.php"
+                val request = Request.Builder()
+                    .url(url)
+                    .post(formBody)
+                    .build()
+
+                println("!!!!! Sending saveEvent request to $url with name=$name")
+
+                // Saving the newly created event string to the database
+                client.newCall(request).execute().use { response ->
+                    println("!!!!! Save event response code: ${response.code}")
+                    val body = response.body?.string() ?: ""
+                    println("!!!!! Save event response body: $body")
+                    return@withContext response.isSuccessful
+                }
+            } catch (e: Exception) {
+                println("!!!! Network error during saveEvent: ${e.message}")
+                e.printStackTrace()
+                return@withContext false
+            }
+        }
+    }
 }

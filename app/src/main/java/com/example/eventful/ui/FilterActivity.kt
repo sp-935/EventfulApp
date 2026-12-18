@@ -55,8 +55,8 @@ import com.example.eventful.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterOptionScreen(
-    modifier: Modifier = Modifier,
     navController: NavController,
+    modifier: Modifier = Modifier,
     viewModel: EventsViewModel = viewModel()
 ) {
     // Variables for event name, host, and tags
@@ -296,7 +296,9 @@ fun FilterOptionScreen(
     }
 }
 
-
+// This function displays the filtered events
+// It utilizes the options from FilterOptionScreen (name/favorite/host/tag)
+// It also requires a navController for navigation and a viewModel for event data & formatting
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilteredScreen(

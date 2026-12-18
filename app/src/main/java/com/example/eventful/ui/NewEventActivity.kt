@@ -54,10 +54,62 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewEventScreen(
-    modifier: Modifier = Modifier,
     navController: NavController,
-    viewModel: EventsViewModel
+    viewModel: EventsViewModel,
+    modifier: Modifier = Modifier
 ) {
+    // Variables to remember basic inputs
+    var name by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf("") }
+    var time by rememberSaveable { mutableStateOf("") }
+    val host: String = viewModel.currentUser!!.username
+    var location by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var tags by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    // Variables for more advanced inputs (calendar & time picker)
+    val context = LocalContext.current
+    val calendar = Calendar.getInstance()
+
+    // Date Picker
+    val datePickerDialog = android.app.DatePickerDialog(
+        context,
+        { _, year, month, dayOfMonth ->
+            date = String.format(
+                Locale.getDefault(),
+                "%04d-%02d-%02d",
+                year,
+                month + 1,
+                dayOfMonth
+            )
+        },
+        calendar.get(Calendar.YEAR),
+        calendar.get(Calendar.MONTH),
+        calendar.get(Calendar.DAY_OF_MONTH)
+    )
+
+    // Time Picker
+    val timePickerDialog = android.app.TimePickerDialog(
+        context,
+        { _, hourOfDay, minute ->
+            time = String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute)
+        },
+        calendar.get(Calendar.HOUR_OF_DAY),
+        calendar.get(Calendar.MINUTE),
+        false // set true for 24-hour view
+    )
+
+    // Tags dropdown, allows multi-select state for tags
+    var expanded by remember { mutableStateOf(false) }
+    val tagsString = tags.joinToString(", ")
+
+    // Get existing tags from ViewModel
+    val availableTags = viewModel.getTags()
+
+    // "Are you sure?" Button counter & Button Change
+    var showConfirmationDialog by remember { mutableStateOf(false) }
+    var button by remember { mutableStateOf(R.string.add_event) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -88,58 +140,6 @@ fun NewEventScreen(
         },
         modifier = modifier
     ) { innerPadding ->
-        // Variables to remember basic inputs
-        var name by rememberSaveable { mutableStateOf("") }
-        var date by rememberSaveable { mutableStateOf("") }
-        var time by rememberSaveable { mutableStateOf("") }
-        val host: String = viewModel.currentUser!!.username
-        var location by rememberSaveable { mutableStateOf("") }
-        var description by rememberSaveable { mutableStateOf("") }
-        var tags by rememberSaveable { mutableStateOf(setOf<String>()) }
-
-        // Variables for more advanced inputs (calendar & time picker)
-        val context = LocalContext.current
-        val calendar = Calendar.getInstance()
-
-        // Date Picker
-        val datePickerDialog = android.app.DatePickerDialog(
-            context,
-            { _, year, month, dayOfMonth ->
-                date = String.format(
-                    Locale.getDefault(),
-                    "%04d-%02d-%02d",
-                    year,
-                    month + 1,
-                    dayOfMonth
-                )
-            },
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH),
-            calendar.get(Calendar.DAY_OF_MONTH)
-        )
-
-        // Time Picker
-        val timePickerDialog = android.app.TimePickerDialog(
-            context,
-            { _, hourOfDay, minute ->
-                time = String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute)
-            },
-            calendar.get(Calendar.HOUR_OF_DAY),
-            calendar.get(Calendar.MINUTE),
-            false // set true for 24-hour view
-        )
-
-        // Tags dropdown, allows multi-select state for tags
-        var expanded by remember { mutableStateOf(false) }
-        val tagsString = tags.joinToString(", ")
-
-        // Get existing tags from ViewModel
-        val availableTags = viewModel.getTags()
-
-        // "Are you sure?" Button counter & Button Change
-        var showConfirmationDialog by remember { mutableStateOf(false) }
-        var button by remember { mutableStateOf(R.string.add_event) }
-
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -156,13 +156,13 @@ fun NewEventScreen(
                     label = stringResource(R.string.event_date),
                     input = date,
                     readOnly = true,
-                    onClick = { datePickerDialog.show() } // or
+                    onClick = { datePickerDialog.show() }
                 )
                 EventInput(
                     label = stringResource(R.string.event_time),
                     input = time,
                     readOnly = true,
-                    onClick = { timePickerDialog.show() } // or
+                    onClick = { timePickerDialog.show() }
                 )
                 EventInput(
                     label = stringResource(R.string.event_host),
