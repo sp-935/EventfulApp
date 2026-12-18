@@ -1,5 +1,6 @@
 package com.example.eventful.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +30,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import com.example.eventful.EventsViewModel
 import com.example.eventful.R
 import com.example.eventful.data.Datasource
 import kotlinx.coroutines.launch
@@ -38,56 +41,44 @@ import kotlinx.coroutines.launch
 @Composable
 fun LogInScreen(
     modifier: Modifier = Modifier,
-    navController: NavHostController
+    navController: NavHostController,
+    viewModel: EventsViewModel = viewModel()
 ) {
     // Variables to help with logging in
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val datasource = remember { Datasource() }
+    val context = LocalContext.current
 
     // Variables to remember inputted username/password
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    // Variables to store the login message (initialized to welcome message)
-    var message by remember { mutableStateOf(context.getString(R.string.login_welcome)) }
-    var messageColor by remember { mutableStateOf(Color.Black) }
+    // Variables to store the login message (initialized to intro message)
+    val defaultMessage = stringResource(R.string.login_intro)
+    val errorUsernameEmpty = stringResource(R.string.login_error1, stringResource(R.string.username))
+    val errorPasswordEmpty = stringResource(R.string.login_error1, stringResource(R.string.password))
+    val errorIncorrect = stringResource(R.string.login_error2)
 
-    // I, unfortunately, do not remember the passwords in the database
-    // This may be removed last-minute or in future updates
-    // But this is just to make sure I can get into the app properly
-    var backupCounter by remember { mutableStateOf(0) }
+    var message by remember { mutableStateOf(defaultMessage) }
+    var messageColor by remember { mutableStateOf(Color.Black) }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-    ){
+    ) {
         Text(
             text = stringResource(R.string.login_welcome),
             fontSize = 24.sp,
             color = Color.Black
         )
-        Button(
-            onClick = {
-                backupCounter++
-                if (backupCounter == 5) {
-                    navController.navigate("event-list/5")
-                }
-            },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent
-            )
-        ){
-            Text(
-                text = stringResource(R.string.app_name),
-                fontSize = 72.sp,
-                color = Color(0xFF51D3ED),
-                fontWeight = FontWeight.Bold
-            )
-        }
-
+        Text(
+            text = stringResource(R.string.app_name),
+            fontSize = 72.sp,
+            color = Color(0xFF51D3ED),
+            fontWeight = FontWeight.Bold
+        )
 
         Spacer(modifier = Modifier.height(64.dp))
 
@@ -136,20 +127,35 @@ fun LogInScreen(
         Button(
             onClick = {
                 if (username.isBlank()) {
-                    message = context.getString(R.string.login_error1, context.getString(R.string.username))
+                    // If the username is blank, displays an error
+                    message = errorUsernameEmpty
+                    messageColor = Color.Red
                 } else if (password.isBlank()) {
-                    message = context.getString(R.string.login_error1, context.getString(R.string.password))
+                    // If the password is blank, displays an error
+                    message = errorPasswordEmpty
+                    messageColor = Color.Red
                 } else {
+                    // If the username and password are valid, checks the database
                     coroutineScope.launch {
-                        val result = datasource.validateUser(username, password)
-                        if (result != null) {
-                            navController.navigate("event-list/$result")
+                        val user = datasource.validateUser(username, password)
+                        // If the user is found in the database
+                        if (user != null) {
+                            // Sets the current user and navigates to the event list
+                            viewModel.currentUser = user
+                            viewModel.loadUserFavorites(user.id)
+                            val sharedPreferences = context.getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
+                            sharedPreferences.edit()
+                                .putInt("logged_in_user_id", user.id)
+                                .putString("logged_in_username", user.username)
+                                .apply()
+                            navController.navigate("event-list")
                         } else {
-                            message = context.getString(R.string.login_error2)
+                            // Otherwise, displays an error
+                            message = errorIncorrect
+                            messageColor = Color.Red
                         }
                     }
                 }
-                messageColor = Color.Red
             },
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF51D3ED),

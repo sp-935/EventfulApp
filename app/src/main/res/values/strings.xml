@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Eventful!</string>
 
-    <!-- GUI -->
+    <!-- Log In GUI -->
     <string name="login_welcome">Welcome to</string>
     <string name="login_intro">Please log in.</string>
     <string name="username">Username</string>
@@ -9,41 +9,18 @@
     <string name="login_button">Log In</string>
     <string name="login_error1">"ERROR:\n%s is empty."</string>
     <string name="login_error2">"ERROR:\nUsername or password is incorrect."</string>
+
+    <!-- Event List GUI -->
+    <string name="user_welcome">"Welcome %s!"</string>
     <string name="description">Description</string>
     <string name="tags">Tags</string>
     <string name="favorite">Favorite</string>
     <string name="search">Search</string>
+
+    <!-- Filter GUI -->
     <string name="filter_options">Filter</string>
     <string name="filter_event">Event Name</string>
     <string name="filter_tag_text">Select a tag</string>
     <string name="filter_favorite">View favorites only?</string>
     <string name="filter_empty">No events found!</string>
-
-    <!-- Names of events (PLACEHOLDER) -->
-    <string name="imgDesc_ph">Image Description</string>
-    <string name="name_ph">Cool Epic Event Placeholder</string>
-    <string name="date_ph">January 1, 2023</string>
-    <string name="time_ph">12:00 pm</string>
-    <string name="location_ph">Dooling 223</string>
-    <string name="host_ph">Computer Science Club</string>
-    <string name="description_ph">This section will describe whatever event is being shown.
-        I am making this description very long as to further exhibit that this section is meant to also be scrollable.
-        I apologize to anyone who reads this considering how much typing I am doing just to demonstrate one teensy mechanic.
-        Nonetheless, This is important to showcase.
-        I would also like to thank the person reading this message for taking the time to actually consider what I\'m saying.
-        Unfortunately, this is all just a bunch of nonsense.
-        Anyway, I still need to make this a tad longer to show off the scrollability of this section.
-        Maybe it\'s long enough now?
-        After a quick test, yes! The description is long enough. This is wonderous news.
-        Thank you for sticking around. This description will end now.</string>
-    <string name="tag1">ph1</string>
-    <string name="tag2">ph2</string>
-    <string name="tag3">ph3</string>
-    <string name="tag4">ph4</string>
-    <string name="tag5">ph5</string>
-    <string name="tag6">ph6</string>
-    <string name="tag7">ph7</string>
-    <string name="tag8">ph8</string>
-    <string name="tag9">ph9</string>
-    <string name="tag10">ph10</string>
 </resources>

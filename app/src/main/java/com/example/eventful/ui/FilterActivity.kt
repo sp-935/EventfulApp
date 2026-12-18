@@ -1,19 +1,14 @@
 package com.example.eventful.ui
 
-import android.view.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -34,9 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -61,10 +56,10 @@ fun FilterOptionScreen(
     modifier: Modifier = Modifier
 ) {
     // Variables for event name, host, and tags
-    var eventSearch by remember { mutableStateOf("") }
-    var favoriteSearch by remember { mutableStateOf(false) }
-    var hostSearch by remember { mutableStateOf("") }
-    var tagSearch by remember { mutableStateOf("") }
+    var eventSearch by rememberSaveable { mutableStateOf("") }
+    var favoriteSearch by rememberSaveable { mutableStateOf(false) }
+    var hostSearch by rememberSaveable { mutableStateOf("") }
+    var tagSearch by rememberSaveable { mutableStateOf("") }
 
     // Variables for host dropdown
     var hostExpanded by remember { mutableStateOf(false) }

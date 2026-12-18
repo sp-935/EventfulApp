@@ -1,11 +1,5 @@
 package com.example.eventful.events
 
-import com.example.eventful.R
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
-
-
 // Creates a data class for the event object
 data class EventItem(
     // Favorite: Boolean variable to determine if the event is favorited or not

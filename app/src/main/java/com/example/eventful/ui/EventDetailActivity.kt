@@ -45,8 +45,8 @@ import com.example.eventful.events.EventItem
 fun EventDetailScreen(
     event: EventItem,
     onFavoriteClick: () -> Unit = {},
-    navController: NavController? = null,
     modifier: Modifier = Modifier,
+    navController: NavController? = null,
     viewModel: EventsViewModel = viewModel()
 ) {
     Scaffold(
@@ -121,7 +121,7 @@ fun EventDetailScreen(
                         .crossfade(true)
                         .build(),
                     // If the description is blank, it will use the placeholder
-                    contentDescription = event.imgDescription.ifBlank { stringResource(R.string.imgDesc_ph) },
+                    contentDescription = event.imgDescription.ifBlank { "" },
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,8 +133,7 @@ fun EventDetailScreen(
                 // Displays host, date, time, and location
                 Text(
                     // TODO: On click, filter by host
-                    // TODO: Convert host ID to host name
-                    text = event.host,
+                    text = viewModel.getHostName(event.host.toInt()),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)

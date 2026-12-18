@@ -1,9 +1,6 @@
 package com.example.eventful
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -16,16 +13,19 @@ import com.example.eventful.ui.FilterOptionScreen
 import com.example.eventful.ui.FilteredScreen
 import com.example.eventful.ui.LogInScreen
 
+// This function sets up the navigation for the app with the app's viewModel
 @Composable
-fun App() {
+fun App(
+    loggedIn: Boolean = false,
+    viewModel: EventsViewModel = viewModel()
+) {
     // Creates a navigation controller and establishes the viewmodel
     val navController = rememberNavController()
-    val viewModel: EventsViewModel = viewModel()
 
-    // NavHost sets the event list screen as the first activity
+    // NavHost sets the login screen as the first activity
     NavHost(
         navController = navController,
-        startDestination = "login"
+        startDestination = if (loggedIn) "event-list" else "login"
     ) {
         navigationGraph(
             navController = navController,
@@ -34,23 +34,21 @@ fun App() {
     }
 }
 
+// This function sets the destinations (activities) of the NavHost
+// Which will pass navController and viewModel to the activities
 fun NavGraphBuilder.navigationGraph(
     navController: NavHostController,
     viewModel: EventsViewModel
 ) {
     composable("login") {
         LogInScreen(
+            viewModel = viewModel,
             navController = navController
         )
     }
 
-    // For the event list, all it needs is the viewmodel and the navigation controller
-    composable("event-list/{id}") {
-        val idString = it.arguments?.getString("id") ?: ""
-        val id = idString.toIntOrNull() ?: 1
-
+    composable("event-list") {
         EventsListScreen(
-            id = id,
             viewModel = viewModel,
             navController = navController
         )
@@ -74,10 +72,12 @@ fun NavGraphBuilder.navigationGraph(
 
     composable("filter-opt") {
         FilterOptionScreen(
+            viewModel = viewModel, // <-- Pass shared viewModel
             navController = navController
         )
     }
 
+    // The filtered screen will need the name, favorite, host, and tag from the filter
     composable("filter-results/{name}/{favorite}/{host}/{tag}") {
         val name = it.arguments?.getString("name") ?: ""
         val favoriteString = it.arguments?.getString("favorite") ?: "False"
@@ -89,6 +89,7 @@ fun NavGraphBuilder.navigationGraph(
             favorite = favoriteString.toBoolean(),
             host = host,
             tag = tag,
+            viewModel = viewModel, // <-- Pass shared viewModel
             navController = navController
         )
     }

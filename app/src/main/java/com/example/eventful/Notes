@@ -1,10 +1,6 @@
 Just a list of things to do for the project still
 
 POSSIBLE
-- Favorited events
-    - All events set to 0 by default
-    - onCreate: Get userFavorites based on userID, set favorited to 1 for events in list
-    - onDestroy: call OKHTTP to update userFavorites
 - New event button
     - Forget about the administrator access for now
     - Just make the button appear in the EventList that will navigate to a new screen
@@ -15,15 +11,14 @@ POSSIBLE
             - Will ask on Friday I guess
 
 IMMEDIATELY
-- Convert HostID to Host name
-- Add filter functionality for host
 
 SOON
 - Add calendar activity
-- Switch title bar to say "Hello, "user"!"
 
 OPTIONAL
 - Add map functionality for location?
-- Login screen
-- Settings/log out screen (On title click)
 - Filter: Add filter by date (past/present/future)
+
+FOR TESTING:
+    - username: jane_doe
+    - password: hashed_pw_2

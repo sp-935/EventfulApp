@@ -1,16 +1,19 @@
 package com.example.eventful.data
 
 import com.example.eventful.events.EventItem
+import com.example.eventful.ui.User
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 // Creates a datasource containing the list of events
 class Datasource {
-    // It will fetch the list of events from the database
+    // Fetches the list of events from the database
     suspend fun loadEvents(): List<EventItem> {
         println("!!!!!!!!!! Events fetch")
         // and return the list of events in the console
@@ -28,7 +31,7 @@ class Datasource {
         return if (events.isNotEmpty()) events else getFallbackEvents()
     }
 
-    // This function parses the JSON string into a list of EventItem objects safely
+    // Parses the JSON string into a list of EventItem objects safely
     fun parseJsonToEvent(jsonString: String): List<EventItem> {
         // Creates the list of events and list from JSON
         val eventList = mutableListOf<EventItem>()
@@ -86,7 +89,7 @@ class Datasource {
         return eventList
     }
 
-    // This function grabs the events from the server to grab the JSON of events
+    // Grabs events from the server in JSON form
     private suspend fun fetchEventsWithOkHttp(): String? {
         return withContext(Dispatchers.IO) {
             try {
@@ -112,7 +115,7 @@ class Datasource {
         }
     }
 
-    // This function serves as a fallback in case the database cannot be reached
+    // A fallback event, in case the database cannot be reached
     private fun getFallbackEvents(): List<EventItem> {
         return listOf(
             EventItem(
@@ -131,55 +134,175 @@ class Datasource {
         )
     }
 
-    // Function to check if user is in the database and return their user ID
+    // Checks if user is in the database and returns the user object
     suspend fun validateUser(
         username: String,
         password: String
-    ): Int? {
+    ): User? {
         return withContext(Dispatchers.IO) {
+            println("????? Sending POST request for user: $username")
             try {
-                // Goes to the PHP URL to validate the user
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(10, TimeUnit.SECONDS)
+                    .build()
+
+                // Send parameters as form body (POST)
+                val formBody = FormBody.Builder()
+                    .add("username", username)
+                    .add("password", password)
+                    .build()
+
+                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/validateUser.php"
+                val request = Request.Builder()
+                    .url(url)
+                    .post(formBody)
+                    .build()
+
+                println("????? Request URL: $url (POST)")
+
+                client.newCall(request).execute().use { response ->
+                    println("????? Response code: ${response.code}")
+                    if (!response.isSuccessful) {
+                        println("????? Unsuccessful response: ${response.code} - ${response.message}")
+                        return@withContext null
+                    }
+                    val body = response.body?.string() ?: return@withContext null
+                    val trimmed = body.trim()
+                    println("????? Server response body: $trimmed")
+
+                    // 1. Try parsing as JSON
+                    try {
+                        val json = JSONObject(trimmed)
+                        val id = json.optInt("id", json.optInt("userId", json.optInt("user_id", 1)))
+                        val name = json.optString("name", json.optString("host", json.optString("username", username)))
+
+                        if (id != -1 || name.isNotBlank()) {
+                            return@withContext User(id = if (id != -1) id else 1, username = name)
+                        }
+                    } catch (e: Exception) {
+                        println("????? Response is not JSON, trying plain text fallback")
+                    }
+
+                    // 2. Fallback for plain text / number / boolean responses
+                    if (trimmed.isNotBlank() && !trimmed.lowercase().contains("false")) {
+                        val id = trimmed.toIntOrNull() ?: 1
+                        return@withContext User(id = id, username = username)
+                    }
+
+                    println("????? Incorrect credentials or empty response")
+                    null
+                }
+            } catch (e: Exception) {
+                println("????? Network error in validateUser: ${e.javaClass.simpleName}: ${e.message}")
+                e.printStackTrace()
+                null
+            }
+        }
+    }
+
+    // Gets the user favorites by eventID
+    suspend fun getUserFavorites(userId: Int): List<Int> {
+        return withContext(Dispatchers.IO) {
+            val eventIds = mutableListOf<Int>()
+            try {
                 val client = OkHttpClient()
-                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/validateUser.php?username=$username&password=$password"
+                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/getFavorites.php?user_id=$userId"
                 val request = Request.Builder()
                     .url(url)
                     .build()
 
+                println("!!!!! Sending getUserFavorites request: $url")
+
                 client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@withContext null
-                    val body = response.body?.string() ?: return@withContext null
-
-                    // Print the server response in Logcat to see its format
-                    println("?????Server response: $body")
-
+                    if (!response.isSuccessful) {
+                        return@withContext eventIds
+                    }
+                    val body = response.body?.string() ?: return@withContext eventIds
                     val trimmed = body.trim()
+                    println("!!!!! Server getUserFavorites response: $trimmed")
 
-                    // Option A: If response is JSON (e.g. {"id": 1, ...})
+                    // Parse JSON Array or Object (handles objects, numbers, and strings)
                     try {
-                        val json = JSONObject(trimmed)
-                        val id = json.optInt("id", json.optInt("userId", -1))
-                        if (id != -1) return@withContext id
-                    } catch (e: Exception) {
-                        // Not JSON, proceed to plain text check
-                    }
-
-                    // Option B: If response contains success / true, parse ID or return default
-                    if (trimmed.lowercase().contains("true") || trimmed.contains("success", ignoreCase = true)) {
-                        // If your PHP script returns something like "true,1", split by comma:
-                        val parts = trimmed.split(",")
-                        if (parts.size > 1) {
-                            return@withContext parts[1].trim().toIntOrNull()
+                        if (trimmed.startsWith("[")) {
+                            val jsonArray = JSONArray(trimmed)
+                            for (i in 0 until jsonArray.length()) {
+                                val item = jsonArray.opt(i)
+                                if (item is JSONObject) {
+                                    val id = item.optInt("event_id", item.optInt("id", item.optInt("event_ids", -1)))
+                                    if (id != -1) {
+                                        eventIds.add(id)
+                                    } else {
+                                        val strId = item.optString("event_id", item.optString("id", ""))
+                                        strId.toIntOrNull()?.let { eventIds.add(it) }
+                                    }
+                                } else if (item is Number) {
+                                    eventIds.add(item.toInt())
+                                } else if (item is String) {
+                                    item.toIntOrNull()?.let { eventIds.add(it) }
+                                }
+                            }
+                            return@withContext eventIds
+                        } else if (trimmed.startsWith("{")) {
+                            val jsonObj = JSONObject(trimmed)
+                            val jsonArray = jsonObj.optJSONArray("favorites")
+                                ?: jsonObj.optJSONArray("event_ids")
+                                ?: jsonObj.optJSONArray("ids")
+                                ?: JSONArray()
+                            for (i in 0 until jsonArray.length()) {
+                                val item = jsonArray.opt(i)
+                                if (item is JSONObject) {
+                                    val id = item.optInt("event_id", item.optInt("id", -1))
+                                    if (id != -1) eventIds.add(id)
+                                } else if (item is Number) {
+                                    eventIds.add(item.toInt())
+                                } else if (item is String) {
+                                    item.toIntOrNull()?.let { eventIds.add(it) }
+                                }
+                            }
+                            return@withContext eventIds
                         }
-                        // If it just returns success, you might need to fetch the ID or return 1 as a placeholder
-                        return@withContext 1
+                    } catch (e: Exception) {
+                        println("Debug: Not JSON, parsing as plain text list")
                     }
 
-                    null
+                    // Fallback: Parse comma-separated IDs ("1,3,5")
+                    if (trimmed.isNotBlank()) {
+                        val parts = trimmed.split(",")
+                        for (part in parts) {
+                            part.trim().toIntOrNull()?.let { eventIds.add(it) }
+                        }
+                    }
                 }
             } catch (e: Exception) {
-                println("?????Network error during validateUser: ${e.message}")
+                println("!!!! Network error during getUserFavorites: ${e.message}")
                 e.printStackTrace()
-                null
+            }
+            return@withContext eventIds
+        }
+    }
+
+    // Saves the user favorites by user_id and event_ids
+    suspend fun saveUserFavorites(userId: Int, favorites: List<Int>): Boolean {
+        return withContext(Dispatchers.IO) {
+            try {
+                val client = OkHttpClient()
+                val eventIdsString = favorites.joinToString(",")
+                val url = "http://frankie.desales.edu/courses/CS-333/projects26/eventful/saveFavorites.php?user_id=$userId&event_ids=$eventIdsString"
+                val request = Request.Builder()
+                    .url(url)
+                    .build()
+
+                println("!!!!! Sending saveFavorites request: $url")
+
+                client.newCall(request).execute().use { response ->
+                    println("!!!!! Save favorites response code: ${response.code}")
+                    return@withContext response.isSuccessful
+                }
+            } catch (e: Exception) {
+                println("!!!! Network error during saveUserFavorites: ${e.message}")
+                e.printStackTrace()
+                return@withContext false
             }
         }
     }
