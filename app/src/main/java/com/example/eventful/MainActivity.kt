@@ -5,7 +5,6 @@
 */
 package com.example.eventful
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,7 +29,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         // Restores the logged-in user from SharedPreferences on app startup
-        val sharedPreferences = getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
+        val sharedPreferences = getSharedPreferences("EventfulPrefs", MODE_PRIVATE)
         val savedUserId = sharedPreferences.getInt("logged_in_user_id", 0)
         val savedUsername = sharedPreferences.getString("logged_in_username", null)
 

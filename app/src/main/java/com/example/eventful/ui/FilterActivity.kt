@@ -55,9 +55,9 @@ import com.example.eventful.R
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterOptionScreen(
+    modifier: Modifier = Modifier,
     navController: NavController,
-    viewModel: EventsViewModel = viewModel(),
-    modifier: Modifier = Modifier
+    viewModel: EventsViewModel = viewModel()
 ) {
     // Variables for event name, host, and tags
     var eventSearch by rememberSaveable { mutableStateOf("") }
@@ -305,8 +305,8 @@ fun FilteredScreen(
     host: String,
     tag: String,
     navController: NavController,
-    viewModel: EventsViewModel = viewModel(),
     modifier: Modifier = Modifier,
+    viewModel: EventsViewModel = viewModel()
 ) {
     // Gets the filtered events from viewModel
     val filtered = viewModel.filterEvents(name, favorite, host, tag)

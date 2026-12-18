@@ -270,7 +270,7 @@ fun EventCard(
                 )
 
                 // Creates another column, gives more spacing between name and the other information
-                Column() {
+                Column {
                     SmallText(viewModel.convertDate(event.date))
 
                     SmallText(viewModel.convertTime(event.time))

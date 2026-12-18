@@ -3,7 +3,6 @@
 */
 package com.example.eventful.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +38,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import com.example.eventful.EventsViewModel
 import com.example.eventful.R
-import com.example.eventful.data.Datasource
-import kotlinx.coroutines.launch
 
 // This function creates the login screen
 // Which will need navController for navigation
@@ -53,8 +49,6 @@ fun LogInScreen(
     viewModel: EventsViewModel = viewModel()
 ) {
     // Variables/databases to help with logging in
-    val coroutineScope = rememberCoroutineScope()
-    val datasource = remember { Datasource() }
     val context = LocalContext.current
 
     // Variables to remember inputted username/password

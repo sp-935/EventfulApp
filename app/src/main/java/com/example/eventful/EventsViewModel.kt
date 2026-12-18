@@ -100,8 +100,6 @@ class EventsViewModel : ViewModel() {
     // The (private) mutable list of events
     private val _events = mutableStateListOf<EventItem>()
         // Establishes the public list, making it uneditable for the user under normal circumstances
-    val events: List<EventItem>
-        get() = _events
 
     // The (private) mutable list of user favorites
     private val _userFavorites = mutableStateOf<List<Int>>(emptyList())
