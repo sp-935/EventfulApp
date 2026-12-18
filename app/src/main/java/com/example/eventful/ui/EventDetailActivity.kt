@@ -1,6 +1,12 @@
+/* EventDetailScreen is a View activity that makes tasks possible like
+    - Showing the information of an event
+    - Allowing filtering of events by host or tag
+ */
 package com.example.eventful.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,13 +47,14 @@ import com.example.eventful.events.EventItem
 // This screen displays the details of an event based on the event object
 // It will also need a lambda for clicking the favorite button on this screen
 // And a navController for navigation to the previous screen
+// And a viewModel for formatting conversions
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetailScreen(
     event: EventItem,
-    onFavoriteClick: () -> Unit = {},
     modifier: Modifier = Modifier,
-    navController: NavController? = null,
+    onFavoriteClick: () -> Unit = {},
+    navController: NavController,
     viewModel: EventsViewModel = viewModel()
 ) {
     Scaffold(
@@ -62,15 +70,13 @@ fun EventDetailScreen(
                 },
                 navigationIcon = {
                     // The back button will take the user back to the previous screen
-                    if (navController != null) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Text(
-                                text = "<",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = Color.White
-                            )
-                        }
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Text(
+                            text = "<",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            color = Color.White
+                        )
                     }
                 },
                 actions = {
@@ -104,6 +110,7 @@ fun EventDetailScreen(
         },
         modifier = modifier
     ) { innerPadding ->
+        // Creates a scrollable column to view all the event's details
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -130,58 +137,53 @@ fun EventDetailScreen(
             }
 
             item {
-                // Displays host, date, time, and location
-                Text(
-                    // TODO: On click, filter by host
-                    text = viewModel.getHostName(event.host.toInt()),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)
-                )
-                Text(
-                    text = viewModel.convertDate(event.date),
-                    fontSize = 18.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-                Text(
-                    text = viewModel.convertTime(event.time),
-                    fontSize = 18.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-                Text(
-                    text = event.location,
-                    fontSize = 18.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                )
+                // Creates a column to display the primary and secondary details
+                Column(
+                    modifier = Modifier
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 8.dp
+                        )
+                ) {
+                    // Displays primary details (host, date, time, location)
+                    InfoText(
+                        viewModel.getHostName(event.host.toInt()),
+                        important = true,
+                        // When clicked, navigates to filter screen to find all events by this host
+                        onClick = {
+                            navController.navigate(
+                                "filter-results//false/${
+                                    viewModel.getHostName(
+                                        event.host.toInt()
+                                    )
+                                }/"
+                            )
+                        }
+                    )
+                    InfoText(viewModel.convertDate(event.date))
+                    InfoText(viewModel.convertTime(event.time))
+                    InfoText(event.location)
 
-                // A spacer to separate main details from extra details
-                Spacer(modifier = Modifier.height(16.dp))
+                    // A spacer to separate main details from extra details
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                // Displays the description and tags
-                Text(
-                    text = stringResource(R.string.description),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-                Text(
-                    text = event.description,
-                    fontSize = 16.sp,
-                    color = Color.DarkGray,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+                    // Displays the description and tags title
+                    InfoText(
+                        stringResource(R.string.description),
+                        important = true
+                    )
+                    InfoText(event.description)
 
-                Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                    text = stringResource(R.string.tags),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+                    InfoText(
+                        stringResource(R.string.tags),
+                        important = true
+                    )
+                }
             }
 
-            // Creates a lazyRow for the tags
+            // Creates a scrollable row for the tags
             item {
                 LazyRow(
                     modifier = Modifier
@@ -189,14 +191,29 @@ fun EventDetailScreen(
                         .padding(horizontal = 16.dp)
                 ) {
                     items(event.tags.size) { index ->
+                        // Creates a rounded card with a shadow for each tag
                         Card(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(4.dp),
+                            elevation = CardDefaults.cardElevation(
+                                defaultElevation = 8.dp
+                            ),
+                            colors = CardDefaults.cardColors(
+                                containerColor = Color(0xFF51D3ED),
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.padding(4.dp)
                         ) {
                             Text(
-                                // TODO: On click, filter by tag
                                 text = event.tags[index],
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                modifier = Modifier
+                                    // When a tag card is clicked
+                                    .clickable {
+                                        // Navigates to filter screen to find all events with this tag
+                                        navController.navigate(
+                                            "filter-results//false//${event.tags[index]}"
+                                        )
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -204,4 +221,25 @@ fun EventDetailScreen(
             }
         }
     }
+}
+
+// A composable function to easily create text with formatting
+// Takes in string to display, "importance" (bold) and a lambda for clicking (if applicable)
+@Composable
+fun InfoText(
+    text: String,
+    important: Boolean = false,
+    onClick: (() -> Unit)? = null
+){
+    Text(
+        text = text,
+        fontSize = if (important) 20.sp else 16.sp,
+        fontWeight = if (important) FontWeight.Bold else FontWeight.Normal,
+        color = if (important) Color.Black else Color.DarkGray,
+        modifier = Modifier
+            .then(
+                if (onClick != null) Modifier.clickable { onClick() } else Modifier
+            )
+            .padding(vertical = 2.dp)
+    )
 }

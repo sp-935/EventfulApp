@@ -1,24 +1,9 @@
-Just a list of things to do for the project still
-
-POSSIBLE
-- New event button
-    - Forget about the administrator access for now
-    - Just make the button appear in the EventList that will navigate to a new screen
-        - Should this be an INTENT? Not sure yet
-    - New event will take user input and add to the database
-        - Not sure how this would function yet
-        - For now, creates a new object and displays variables in consoleLog?
-            - Will ask on Friday I guess
-
-IMMEDIATELY
-
-SOON
-- Add calendar activity
-
-OPTIONAL
-- Add map functionality for location?
-- Filter: Add filter by date (past/present/future)
-
 FOR TESTING:
     - username: jane_doe
     - password: hashed_pw_2
+
+If I do decide to continue the project, here are some ideas to add:
+
+- Add calendar activity (display all events on a calendar-like basis
+- Add map functionality for location?
+- Filter: Add filter by date (past/present/future)

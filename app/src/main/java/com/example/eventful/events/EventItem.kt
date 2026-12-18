@@ -1,3 +1,5 @@
+/* EventItem is a data class that helps format the event information
+ */
 package com.example.eventful.events
 
 // Creates a data class for the event object
@@ -9,7 +11,6 @@ data class EventItem(
     val id: Int,
 
     // The images will simply use a placeholder
-    // until I better understand how to upload images to the database
     var imgUrl: String = "",
     var imgDescription: String = "",
 
@@ -22,5 +23,6 @@ data class EventItem(
         // Detailed information
     val host: String,
     val description: String,
+        // The tags specifically use a list of strings
     val tags: List<String>
 )

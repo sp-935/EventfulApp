@@ -1,3 +1,6 @@
+/* FilterActivity is a View activity that makes tasks possible like
+    - Filtering the events based on the user's input
+ */
 package com.example.eventful.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,7 @@ import com.example.eventful.EventsViewModel
 import com.example.eventful.R
 
 // This function allows the user to filter events based on the selected options
+// It requires a navController for navigation and a viewModel for event data & formatting
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterOptionScreen(
@@ -65,6 +69,7 @@ fun FilterOptionScreen(
     var hostExpanded by remember { mutableStateOf(false) }
     val availableHosts = viewModel.getHosts()
     val filteredHosts = remember(hostSearch, availableHosts) {
+        // As the user types in a username, narrows down search to input
         if (hostSearch.isBlank()) availableHosts
         else availableHosts.filter { it.contains(hostSearch, ignoreCase = true) }
     }
@@ -102,7 +107,6 @@ fun FilterOptionScreen(
                     // Search button that will take user's input and display filtered events
                     IconButton(
                         onClick = {
-                            // TODO: On click, navigates to filtered screen
                             navController.navigate("filter-results/$eventSearch/$favoriteSearch/$hostSearch/$tagSearch")
                         }
                     ) {
@@ -155,7 +159,7 @@ fun FilterOptionScreen(
                 )
             }
 
-            // Switch to filter by favorites
+            // Switch to filter by favorites (Boolean)
             item {
                 Row(
                     modifier = Modifier
@@ -188,6 +192,7 @@ fun FilterOptionScreen(
                 }
             }
 
+            // Searchable dropdown to find host
             item{
                 Box(
                     modifier = Modifier
@@ -240,7 +245,7 @@ fun FilterOptionScreen(
                 }
             }
 
-            // Dropdown for tags
+            // Multi-select dropdown for tags
             item {
                 Box(
                     modifier = Modifier
@@ -303,13 +308,14 @@ fun FilteredScreen(
     viewModel: EventsViewModel = viewModel(),
     modifier: Modifier = Modifier,
 ) {
+    // Gets the filtered events from viewModel
     val filtered = viewModel.filterEvents(name, favorite, host, tag)
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    // Title text: Filter Options
+                    // Title text: Filter
                     Text(
                         text = stringResource(R.string.filter_options),
                         fontSize = 20.sp,
@@ -345,6 +351,7 @@ fun FilteredScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize()
             ) {
+                // If there are no filtered events, displays a message
                 if (filtered.isEmpty()) {
                     item{
                         Text(
@@ -356,6 +363,7 @@ fun FilteredScreen(
                         )
                     }
                 } else {
+                    // Otherwise, displays an EventCard for each event
                     items(filtered) {event ->
                         EventCard(
                             event = event,
@@ -365,9 +373,6 @@ fun FilteredScreen(
                             }
                         )
                     }
-                }
-                // For each individual event, creates a card with the event's information
-                items(viewModel.events) {
                 }
             }
         }

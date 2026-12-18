@@ -1,6 +1,15 @@
+/* EventsViewModel is a ViewModel activity that makes tasks possible like
+    - Getting events from the database
+    - Storing the current user & favorites (for the session)
+    - Allows the user to favorite events
+    - Organizes the events in chronological order
+    - Look up events, hosts, and tags
+    - Filter events based on user input
+    - Add events to the database
+    - And other formatting/helper functions
+*/
 package com.example.eventful
 
-import android.R.attr.value
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -16,96 +25,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/* The EventsViewModel is divided into 3 sections:
+    1. Functionality
+    2. Formatting
+    3. Filtering
+*/
 class EventsViewModel : ViewModel() {
-    // FUNCTIONALITY FUNCTIONS
+// FUNCTIONALITY FUNCTIONS
 
-        // This variable contains the mutable list of events
-    private val _events = mutableStateListOf<EventItem>()
-        // This variable establishes the list, making it uneditable for the user
-    val events: List<EventItem>
-        get() = _events
-
-        // This variable gets the current user (if assigned any)
+    // Gets the current user (if assigned any)
     var currentUser by mutableStateOf<User?>(User())
 
-    // Watch for changes to userFavorites and automatically update event favorite states
-    private val _userFavorites = mutableStateOf<List<Int>>(emptyList())
-    var userFavorites: List<Int>
-        get() = _userFavorites.value
-        set(value) {
-            _userFavorites.value = value
-            updateEventFavorites()
-        }
-
-    // Loads user favorites from the network datasource
-    // Loads user favorites from local storage & server
-    fun loadUserFavorites(context: Context, userId: Int) {
-        if (userId <= 0) {
-            userFavorites = emptyList()
-            return
-        }
-
-        // 1. Load cached favorites locally for instant UI update
-        val prefs = context.getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
-        val cachedFavsString = prefs.getString("user_favorites_$userId", null)
-        if (!cachedFavsString.isNullOrBlank()) {
-            val cachedIds = cachedFavsString.split(",").mapNotNull { it.trim().toIntOrNull() }
-            userFavorites = cachedIds
-        }
-
-        // 2. Fetch from server and sync
-        viewModelScope.launch {
-            try {
-                val serverFavs = Datasource().getUserFavorites(userId)
-                if (serverFavs.isNotEmpty() || cachedFavsString == null) {
-                    userFavorites = serverFavs
-                    prefs.edit().putString("user_favorites_$userId", serverFavs.joinToString(",")).apply()
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    // Standard overload
-    fun loadUserFavorites(userId: Int) {
-        if (userId <= 0) {
-            userFavorites = emptyList()
-            return
-        }
-        viewModelScope.launch {
-            try {
-                val favs = Datasource().getUserFavorites(userId)
-                userFavorites = favs
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    // Toggles favorite status, updates UI, caches locally, and saves to server
-    fun toggleFavorite(event: EventItem) {
-        toggleFavorite(event.id)
-    }
-
-    fun toggleFavorite(eventId: Int) {
-        val currentFavs = userFavorites.toMutableList()
-        if (currentFavs.contains(eventId)) {
-            currentFavs.remove(eventId)
-        } else {
-            currentFavs.add(eventId)
-        }
-        userFavorites = currentFavs
-
-        val user = currentUser
-        if (user != null && user.id != 0) {
-            viewModelScope.launch {
-                Datasource().saveUserFavorites(user.id, currentFavs)
-            }
-        }
-    }
-
-    // This function will load the events from the datasource
+    // Loads the events from the datasource when the ViewModel is initialized
     init {
         viewModelScope.launch {
             try {
@@ -124,73 +55,237 @@ class EventsViewModel : ViewModel() {
         }
     }
 
-    // Updates event item favorite states based on the list of favorite IDs
+    // Checks if the user's credentials are valid
+    suspend fun validateUser(
+        username: String,
+        password: String
+    ): User? {
+        return Datasource().validateUser(username, password)
+    }
+
+    // Logs in the user and loads their favorites
+    fun login(
+        context: Context,
+        username: String,
+        password: String,
+        onSuccess: () -> Unit,
+        onError: () -> Unit
+    ) {
+        viewModelScope.launch {
+            // Validates the user's credentials
+            val user = validateUser(username, password)
+
+            // If the user is not null...
+            if (user != null) {
+                // Updates current user and load their favorites
+                currentUser = user
+                loadUserFavorites(context, user.id)
+
+                // Adds the log in to SharedPreferences (to allow for auto-login)
+                val sharedPreferences = context.getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
+                sharedPreferences.edit()
+                    .putInt("logged_in_user_id", user.id)
+                    .putString("logged_in_username", user.username)
+                    .apply()
+
+                // Notify the UI to navigate
+                onSuccess()
+            } else {
+                // Notify the UI to show the invalid credentials error
+                onError()
+            }
+        }
+    }
+
+    // The (private) mutable list of events
+    private val _events = mutableStateListOf<EventItem>()
+        // Establishes the public list, making it uneditable for the user under normal circumstances
+    val events: List<EventItem>
+        get() = _events
+
+    // The (private) mutable list of user favorites
+    private val _userFavorites = mutableStateOf<List<Int>>(emptyList())
+        // Establishes the public, uneditable list
+    var userFavorites: List<Int>
+        // Gets the private list (adds .value to return list properly)
+        get() = _userFavorites.value
+
+        // When the favorites list is updated...
+        set(value) {
+            // Updates the database favorites
+            _userFavorites.value = value
+
+            // Calls the update function to update the UI
+            updateEventFavorites()
+        }
+
+        // Loads the user's favorites from the database using the user's ID (used in onCreate)
+    fun loadUserFavorites(
+            context: Context,
+            userId: Int
+    ) {
+        // If the user ID is invalid, returns an empty list
+        if (userId <= 0) {
+            userFavorites = emptyList()
+            return
+        }
+
+        // If the user ID is valid...
+        // Loads favorites locally from SharedPreferences using a string
+        val prefs = context.getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
+        val cachedFavsString = prefs.getString("user_favorites_$userId", null)
+        if (!cachedFavsString.isNullOrBlank()) {
+            // Splits the string into a list of IDs
+            val cachedIds = cachedFavsString.split(",").mapNotNull { it.trim().toIntOrNull() }
+            // From SharedPreferences, updates the user's favorites
+            userFavorites = cachedIds
+        }
+
+        // Fetches the favorites from the server and syncs them with the localized favorites
+        viewModelScope.launch {
+            try {
+                // Gets the user favorites from the server
+                val serverFavs = Datasource().getUserFavorites(userId)
+
+                // If the user favorites are not empty
+                if (serverFavs.isNotEmpty() || cachedFavsString == null) {
+                    // Updates the user's favorites using the server favorites
+                    userFavorites = serverFavs
+                    prefs.edit().putString("user_favorites_$userId", serverFavs.joinToString(",")).apply()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    // Standard overload
+    fun loadUserFavorites(
+        userId: Int
+    ) {
+        // If the user ID is invalid, returns an empty list
+        if (userId <= 0) {
+            userFavorites = emptyList()
+            return
+        }
+
+        // Fetches the favorites from the server and syncs them with the localized favorites
+        viewModelScope.launch {
+            try {
+                // Gets the user favorites from the server
+                val favs = Datasource().getUserFavorites(userId)
+
+                // Updates the user's favorites using the server favorites
+                userFavorites = favs
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    // Toggles favorite status of event by first grabbing the Event object
+    fun toggleFavorite(event: EventItem) {
+        // Then runs the function by getting the event's ID
+        toggleFavorite(event.id)
+    }
+
+    // Updates every event item in the list of events based on the list of favorite IDs
     fun updateEventFavorites() {
+        // For each event in the list...
         for (i in _events.indices) {
             val event = _events[i]
+
+            // Check if the event is in the user's favorites
             val isFav = userFavorites.contains(event.id)
+
+            // If the favorite status has changed, update the event
             if (event.favorite != isFav) {
                 _events[i] = event.copy(favorite = isFav)
             }
         }
     }
 
-    // FORMAT FUNCTIONS
+    // Toggles favorite status of event by ID
+    fun toggleFavorite(eventId: Int) {
+        // Gets the current list of favorites
+        val currentFavs = userFavorites.toMutableList()
 
-        // Filters for upcoming events (today and future) sorted by today's date
+        // If the event is already a favorite, removes it from the list
+        if (currentFavs.contains(eventId)) {
+            currentFavs.remove(eventId)
+        } else {
+            // Otherwise, adds it to the list
+            currentFavs.add(eventId)
+        }
+        // Updates the user's favorites with the new list
+        userFavorites = currentFavs
+
+        // Gets the current user
+        val user = currentUser
+        // If the user is valid, adds the event's ID to the favorite database
+        if (user != null && user.id != 0) {
+            viewModelScope.launch {
+                Datasource().saveUserFavorites(user.id, currentFavs)
+            }
+        }
+    }
+
+// FORMAT FUNCTIONS
+
+    // Filters for upcoming events (today and future) sorted by today's date
     fun getUpcomingEvents(): List<EventItem> {
+        // Gets today's date
         val today = getTodayDateString()
+
+        // Filters the events happening today and future
         return _events.filter { it.date >= today }.sortedBy { it.date }
     }
 
-        // Filters for past events sorted newest to oldest
-    fun getPastEvents(): List<EventItem> {
-        val today = getTodayDateString()
-        return _events.filter { it.date < today }.sortedByDescending { it.date }
-    }
+    // Using the event's date, returns a reformatted string
+    fun convertDate(dateStr: String): String {
+        return try {
+            // Sets the input format to YYYY-MM-DD (matches database)
+            val inputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
 
-        // Filters for events happening today
-    fun getTodayEvents(): List<EventItem> {
-        val today = getTodayDateString()
-        return _events.filter { it.date == today }
-    }
+            // Sets the output format to Month DD, YYYY (more pleasing format)
+            val outputFormat = SimpleDateFormat("MMMM dd, yyyy", Locale.getDefault())
 
-        // Converts the date string into a Month DD, YYYY format
-    fun convertDate(date: String): String {
-        val day = date.substring(8, 10)
-        val monthNum = date.substring(5, 7)
-        val month = when (monthNum) {
-            "01" -> "January"
-            "02" -> "February"
-            "03" -> "March"
-            "04" -> "April"
-            "05" -> "May"
-            "06" -> "June"
-            "07" -> "July"
-            "08" -> "August"
-            "09" -> "September"
-            "10" -> "October"
-            "11" -> "November"
-            "12" -> "December"
-            else -> "Invalid Month"
+            // Parses the date string into the input date format
+            val parsedDate = inputFormat.parse(dateStr)
+
+            // As long as the parsed date is valid, returns the formatted date
+            // otherwise returns the original date string
+            if (parsedDate != null) outputFormat.format(parsedDate) else dateStr
+        } catch (e: Exception) {
+            // If the date cannot be parsed, returns the original date string
+            dateStr
         }
-        val year = date.substring(0, 4)
-
-        return "$month $day, $year"
     }
 
-        // Converts the time into XX:XX AM/PM format
-    fun convertTime(time: String): String {
-        val hourNum = time.substring(0, 2)
-        val hour = if (hourNum.toInt() % 12 == 0) 12 else hourNum.toInt() % 12
-        val minute = time.substring(3, 5)
-        val amPm = if (hourNum.toInt() < 12) "AM" else "PM"
+    // Converts the time into XX:XX AM/PM format
+    fun convertTime(timeStr: String): String {
+        return try {
+            // Sets the input format to HH:MM (or HH:MM:SS if it uses seconds)
+            val inputPattern = if (timeStr.length > 5) "HH:mm:ss" else "HH:mm"
+            val inputFormat = SimpleDateFormat(inputPattern, Locale.getDefault())
 
-        return "$hour:$minute $amPm"
+            // Sets the output format to XX:XX AM/PM
+            val outputFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+
+            // Parses the time string into the input time format
+            val parsedTime = inputFormat.parse(timeStr)
+
+            // As long as the parsed date is valid, returns the formatted time
+            // otherwise returns the original time string
+            if (parsedTime != null) outputFormat.format(parsedTime) else timeStr
+        } catch (e: Exception) {
+            // If the time cannot be parsed, returns the original time string
+            timeStr
+        }
     }
 
-        // This function would be replaced in future versions with a database call (hence the hardcoding)
-        // But, for now, this function replaces all host IDs with host names
+    // This function would be replaced in future versions with a database call (hence the hardcoding)
+    // But, for now, this function replaces all host IDs with host names
     fun getHostName(id: Int): String {
         val hostName = when (id) {
             1 -> "event_organizer"
@@ -204,25 +299,33 @@ class EventsViewModel : ViewModel() {
         return hostName
     }
 
-    // FILTER FUNCTIONS
+// FILTER FUNCTIONS
 
-        // Looks up events by ID and returns the eventItem
+    // Looks up events by ID and returns the eventItem
     fun getEventByID(id: Int): EventItem? {
+        // Searches the event list and finds the event with the matching ID
         return _events.find { it.id == id }
     }
 
-        // Returns a list of all tags in the event list with no duplicates
+    // Returns a list of all tags in the event list with no duplicates
     fun getTags(): List<String> {
+        // Searches the events list
         return _events
+            // Loops through every event and extracts its tags list (into Strings)
             .flatMap { it.tags }
+            // Removes any whitespace from the tags
             .map { it.trim() }
+            // Filters out any empty tags
             .filter { it.isNotBlank() }
+            // Removes any duplicates
             .distinct()
+            // Sorts the tags alphabetically
             .sorted()
     }
 
         // Returns a list of all hosts in the event list with no duplicates
         fun getHosts(): List<String> {
+            // Searches the events list
             return _events
                 // For each event in the list, get the host name
                 .map { event ->
@@ -231,40 +334,50 @@ class EventsViewModel : ViewModel() {
                     if (hostId != null) {
                         getHostName(hostId)
                     } else {
+                        // Removes any whitespace from the host name
                         event.host.trim()
                     }
                 }
+                // Removes all empty host names
                 .filter { it.isNotBlank() }
+                // Removes any duplicates
                 .distinct()
+                // Sorts the hosts alphabetically
                 .sorted()
         }
 
-        // Gets today's date in "yyyy-MM-dd" format (matches event date format)
+    // Gets today's date in "yyyy-MM-dd" format (matches event date format)
     private fun getTodayDateString(): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
         return dateFormat.format(Date())
     }
 
-        // Filters through the event list based on the user's input
+    // Filters through and returns the event list based on the user's input
     fun filterEvents(
         name: String,
         favorite: Boolean,
         host: String,
         tag: String
     ): List<EventItem> {
+        // Returns a list of upcoming events
         return getUpcomingEvents().filter { event ->
-            // If events include the user's input, they will be displayed
+            // If the name is blank, all events will be displayed
+            // Otherwise, only events that include user's search input will be displayed
             val matchesName = name.isBlank() || event.name.contains(name, ignoreCase = true)
 
-            // Includes events that correlate to the favorite button
+            // If favorite is true, only includes events that are favorited by the user
+            // Otherwise includes all events
             val matchesFavorite = !favorite || event.favorite
 
-            // Gets the host name and compares it to the user's input
+            // Looks up the host name and compares it to the user's input
             val resolvedHost = event.host.toIntOrNull()?.let { getHostName(it) } ?: event.host.trim()
+            // If the host is blank, all events will be displayed
+            // Otherwise, only events that include user's search input will be displayed
             val matchesHost = host.isBlank() || host.equals("Host", ignoreCase = true) ||
                     resolvedHost.equals(host, ignoreCase = true)
 
-            // Gets the tag and compares it to the user's input
+            // If the tag is blank, all events will be displayed
+            // Otherwise, only events that include user's search input will be displayed
             val matchesTag = tag.isBlank() || tag == "Select a tag" || event.tags.any {
                 it.equals(
                     tag,
@@ -272,7 +385,43 @@ class EventsViewModel : ViewModel() {
                 )
             }
 
+            // Returns all events that satisfy the conditions
             matchesName && matchesFavorite && matchesHost && matchesTag
         }
+    }
+
+    // Adds a new event to the events database using all the components that make an event
+        // (name, date, time, host, location, description, tags)
+    fun addEvent(
+        name: String,
+        date: String,
+        time: String,
+        host: String,
+        location: String,
+        description: String,
+        tags: Set<String>
+    ) {
+        // Generates a unique ID (increment highest existing ID)
+        val nextId = (_events.maxOfOrNull { it.id } ?: 0) + 1
+
+        // Creates a new event object
+        // If any fields were left blank in the creation process, default values are used
+        val newEvent = EventItem(
+            id = nextId,
+            name = name.ifBlank { "Untitled Event" },
+            date = date.ifBlank { getTodayDateString() },
+            time = time.ifBlank { "12:00" },
+            host = host.ifBlank { "Unknown Host" },
+            location = location,
+            description = description,
+            tags = tags.toList(),
+            // The image URL and description are not functional at this stage of the app
+            // So these are just placeholders
+            imgUrl = "",
+            imgDescription = "Event image"
+        )
+
+        // Adds event to the list (triggers UI recomposition automatically)
+        _events.add(newEvent)
     }
 }

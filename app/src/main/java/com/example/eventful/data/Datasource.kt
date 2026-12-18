@@ -1,3 +1,8 @@
+/* Datasource is a Model activity that makes tasks possible like
+    - Getting the list of events from the database
+    - Validating the user's credentials on log in
+    - Getting & saving the user's favorites from/to the database
+*/
 package com.example.eventful.data
 
 import com.example.eventful.events.EventItem

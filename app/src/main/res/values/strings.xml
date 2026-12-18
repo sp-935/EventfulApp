@@ -16,6 +16,8 @@
     <string name="tags">Tags</string>
     <string name="favorite">Favorite</string>
     <string name="search">Search</string>
+    <string name="log_out">Log Out</string>
+
 
     <!-- Filter GUI -->
     <string name="filter_options">Filter</string>
@@ -23,4 +25,17 @@
     <string name="filter_tag_text">Select a tag</string>
     <string name="filter_favorite">View favorites only?</string>
     <string name="filter_empty">No events found!</string>
+
+    <!-- New Event GUI -->
+    <string name="new_event">New Event</string>
+    <string name="add_event">Add Event</string>
+    <string name="event_name">Event Name</string>
+    <string name="event_date">Date</string>
+    <string name="event_time">Time</string>
+    <string name="event_host">Host</string>
+    <string name="event_location">Location</string>
+    <string name="event_description">Description</string>
+    <string name="event_tags">Tags</string>
+    <string name="confirm">Are you sure?</string>
+    <string name="tags_ph">Select tags</string>
 </resources>

@@ -1,3 +1,6 @@
+/* LogInScreen is a View activity that makes tasks possible like
+    - Checking a user's inputs and verifying them with the database
+*/
 package com.example.eventful.ui
 
 import android.content.Context
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,13 +44,15 @@ import com.example.eventful.data.Datasource
 import kotlinx.coroutines.launch
 
 // This function creates the login screen
+// Which will need navController for navigation
+// And viewModel for data transfer
 @Composable
 fun LogInScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: EventsViewModel = viewModel()
 ) {
-    // Variables to help with logging in
+    // Variables/databases to help with logging in
     val coroutineScope = rememberCoroutineScope()
     val datasource = remember { Datasource() }
     val context = LocalContext.current
@@ -53,26 +61,30 @@ fun LogInScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    // Variables to store the login message (initialized to intro message)
+    // Variables to store the different login messages
     val defaultMessage = stringResource(R.string.login_intro)
     val errorUsernameEmpty = stringResource(R.string.login_error1, stringResource(R.string.username))
     val errorPasswordEmpty = stringResource(R.string.login_error1, stringResource(R.string.password))
     val errorIncorrect = stringResource(R.string.login_error2)
 
+    // Variables to store the message and its color
     var message by remember { mutableStateOf(defaultMessage) }
     var messageColor by remember { mutableStateOf(Color.Black) }
 
+    // Creates a basic column of text fields and a button
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
     ) {
+        // Welcome message text
         Text(
             text = stringResource(R.string.login_welcome),
             fontSize = 24.sp,
             color = Color.Black
         )
+        // App name text
         Text(
             text = stringResource(R.string.app_name),
             fontSize = 72.sp,
@@ -80,8 +92,11 @@ fun LogInScreen(
             fontWeight = FontWeight.Bold
         )
 
+        // Spacer to add space
         Spacer(modifier = Modifier.height(64.dp))
 
+        // Text space to prompt signing in
+        // But will change if there is an error
         Text(
             text = message,
             color = messageColor,
@@ -91,39 +106,26 @@ fun LogInScreen(
             modifier = Modifier
                 .padding(8.dp)
         )
-        TextField(
-            value = username,
-            onValueChange = { username = it },
-            label = { Text(stringResource(R.string.username)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color(0xFF51D3ED),
-                unfocusedIndicatorColor = Color.Gray
-            ),
-            modifier = Modifier.padding(8.dp)
+
+        // Text fields for username and password
+        LoginTextField(
+            input = username,
+            onChange = { username = it },
+            label = R.string.username
         )
-        TextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text(stringResource(R.string.password)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Go
-            ),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color(0xFF51D3ED),
-                unfocusedIndicatorColor = Color.Gray
-            )
+        LoginTextField(
+            input = password,
+            onChange = { password = it },
+            label = R.string.password,
+            hideField = true,
+            action = ImeAction.Go,
+            type = KeyboardType.Password
         )
 
+        // Spacer to add more space
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Button to log in
         Button(
             onClick = {
                 if (username.isBlank()) {
@@ -135,34 +137,73 @@ fun LogInScreen(
                     message = errorPasswordEmpty
                     messageColor = Color.Red
                 } else {
-                    // If the username and password are valid, checks the database
-                    coroutineScope.launch {
-                        val user = datasource.validateUser(username, password)
-                        // If the user is found in the database
-                        if (user != null) {
-                            // Sets the current user and navigates to the event list
-                            viewModel.currentUser = user
-                            viewModel.loadUserFavorites(user.id)
-                            val sharedPreferences = context.getSharedPreferences("EventfulPrefs", Context.MODE_PRIVATE)
-                            sharedPreferences.edit()
-                                .putInt("logged_in_user_id", user.id)
-                                .putString("logged_in_username", user.username)
-                                .apply()
+                    // Uses ViewModel to log in
+                    viewModel.login(
+                        context = context,
+                        username = username,
+                        password = password,
+                        onSuccess = {
+                            // If successful, navigates to the event list
                             navController.navigate("event-list")
-                        } else {
-                            // Otherwise, displays an error
+                        },
+                        onError = {
+                            // If unsuccessful, displays an error
                             message = errorIncorrect
                             messageColor = Color.Red
                         }
-                    }
+                    )
                 }
             },
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF51D3ED),
                 contentColor = Color.White
-            )
+            ),
+            modifier = Modifier
+                .width(200.dp)
+                .height(50.dp)
         ) {
             Text(text = stringResource(R.string.login_button))
         }
     }
 }
+
+// A composable for the text fields that makes it easier to create them
+// Takes in parameters for desired input, onChange (lambda), and label (string resource)
+// Also accepts additional parameters for formatting and hiding the field
+@Composable
+fun LoginTextField(
+    input: String,
+    onChange: (String) -> Unit,
+    label: Int,
+    type: KeyboardType = KeyboardType.Text,
+    action: ImeAction = ImeAction.Next,
+    hideField: Boolean = false
+) {
+    // Creates a standard text field
+    TextField(
+        // Sets the parameters to their values (input, onChange, label)
+        value = input,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        // Makes the field single line
+        singleLine = true,
+        // Sets the keyboard type and action
+        keyboardOptions = KeyboardOptions(
+            keyboardType = type,imeAction = action),
+        // Hides the field if hideField is true
+        visualTransformation = if (hideField) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        // Sets the colors of the field
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            focusedIndicatorColor = Color(0xFF51D3ED),
+            unfocusedIndicatorColor = Color.Gray
+        ),
+        modifier = Modifier.padding(8.dp)
+    )
+}
+

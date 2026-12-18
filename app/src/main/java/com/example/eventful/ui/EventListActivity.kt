@@ -1,3 +1,8 @@
+/* EventListActivity is a View activity that makes tasks possible like
+    - Viewing the list of events'
+    - Navigating to the new event, filter, and event detail screens
+    - Logging out of the current user session
+*/
 package com.example.eventful.ui
 
 import androidx.compose.foundation.background
@@ -11,8 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,27 +58,28 @@ import com.example.eventful.events.EventItem
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventsListScreen(
-    viewModel: EventsViewModel,
     modifier: Modifier = Modifier,
+    viewModel: EventsViewModel,
     navController: NavController = rememberNavController()
 ) {
-    // Variables to store context and dropdown expansion state
+    // Variables to store context and dropdown expansion state (for log out)
     val context = LocalContext.current
     var expanded by remember { mutableStateOf(false) }
 
     Scaffold(
-        // Creates a top bar
-        // Currently just states the app's title
-        // ...but this will be changed later to provide more functionality
+        // Creates a top bar with the user's name and navigation icons
         containerColor = Color.LightGray,
         topBar = {
             TopAppBar(
                 title = {
+                    // Creates a text box displaying the current user's username
+                    // If pressed, prompts a dropdown menu to log out
                     Box {
                         TextButton(
                             onClick = { expanded = true }
                         ) {
                             Text(
+                                // Since a user will always be logged in here, the username is not null
                                 text = viewModel.currentUser!!.username,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
@@ -81,18 +87,23 @@ fun EventsListScreen(
                             )
                         }
                         DropdownMenu(
+                            // Allows opening and closing of the dropdown menu
                             expanded = expanded,
-                            onDismissRequest = { expanded = false }
+                            onDismissRequest = { expanded = false },
+                            containerColor = Color.White
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Log out") },
+                                text = { Text(stringResource(R.string.log_out)) },
+                                // When the "log out" text is clicked...
                                 onClick = {
+                                    // Closes the menu
                                     expanded = false
-                                    // Clear preferences
+
+                                    // Clears SharedPreferences
                                     val sharedPreferences = context.getSharedPreferences("EventfulPrefs", android.content.Context.MODE_PRIVATE)
                                     sharedPreferences.edit().clear().apply()
 
-                                    // Navigate to log in screen first
+                                    // Navigate to log in screen
                                     navController.navigate("login") {
                                         popUpTo("event-list") { inclusive = true }
                                     }
@@ -106,9 +117,10 @@ fun EventsListScreen(
                     }
                 },
                 actions = {
+                    // A button to add a new event
                     IconButton(
                         onClick = {
-                            // TODO: On click, navigates to add new event screen
+                            navController.navigate("new-event")
                         }) {
                         Text(
                             text = "+",
@@ -118,6 +130,7 @@ fun EventsListScreen(
                         )
                     }
 
+                    // A button to filter events
                     IconButton(
                         onClick = {
                             // On click, navigates to filter screen
@@ -148,6 +161,8 @@ fun EventsListScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 // For each individual event, creates a card with the event's information
+                // Allows the card to be toggled for favorite status
+                // Allows the card to navigate to the details screen based on the clicked event's ID
                 items(viewModel.getUpcomingEvents()) { event ->
                     EventCard(
                         event = event,
@@ -166,6 +181,8 @@ fun EventsListScreen(
 
 // Creates a card for the event listed in the parameter
 // Also takes in a parameter describing the function that occurs when the favorite button is pressed
+// Additionally accepts a parameter that describes what happens when the card is pressed
+// Uses the viewModel for formatting conversions
 @Composable
 fun EventCard(
     event: EventItem,
@@ -177,8 +194,16 @@ fun EventCard(
     Card(
         // When the card is clicked...
         onClick = {
+            // Runs the lambda from the parameter
             onEventClick(event.id)
         },
+        // Adds a shadow to the card
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
         modifier = Modifier
             .fillMaxSize()
             .padding(8.dp)
@@ -230,33 +255,43 @@ fun EventCard(
                 }
             }
 
-            // Displays the event's name, date, time, and location
-            Text(
-                text = event.name,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
+            // Displays the event's name, date, time, and location in a column
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .padding(top = 8.dp)
-            )
+                    .padding(horizontal = 12.dp)
+                    .padding(vertical = 8.dp)
+            ){
+                // Since the name is given emphasis, it is displayed in bold
+                Text(
+                    text = event.name,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    fontSize = 20.sp
+                )
 
-            Text(
-                text = viewModel.convertDate(event.date),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-            )
-            Text(
-                text = viewModel.convertTime(event.time),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-            )
+                // Creates another column, gives more spacing between name and the other information
+                Column() {
+                    SmallText(viewModel.convertDate(event.date))
 
-            Text(
-                text = event.location,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 4.dp)
-            )
+                    SmallText(viewModel.convertTime(event.time))
+
+                    SmallText(event.location)
+                }
+            }
+
+
         }
     }
+}
+
+// This function is used to display text in smaller size and to avoid repetition
+@Composable
+fun SmallText(
+    text: String
+) {
+    Text(
+        text = text,
+        fontSize = 16.sp,
+        color = Color.DarkGray
+    )
 }
