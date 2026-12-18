@@ -63,8 +63,8 @@ fun LogInScreen(
     val errorIncorrect = stringResource(R.string.login_error2)
 
     // Variables to store the message and its color
-    var message by rememberSaveable { mutableStateOf(defaultMessage) }
-    var messageColor by rememberSaveable { mutableStateOf(Color.Black) }
+    var message by remember { mutableStateOf(defaultMessage) }
+    var messageColor by remember { mutableStateOf(Color.Black) }
 
     // Creates a basic column of text fields and a button
     Column(

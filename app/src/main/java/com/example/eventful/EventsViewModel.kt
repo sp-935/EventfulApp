@@ -116,7 +116,6 @@ class EventsViewModel : ViewModel() {
             // Calls the update function to update the UI
             updateEventFavorites()
         }
-
         // Loads the user's favorites from the database using the user's ID (used in onCreate)
     fun loadUserFavorites(
             context: Context,
@@ -156,8 +155,7 @@ class EventsViewModel : ViewModel() {
             }
         }
     }
-
-    // Standard overload
+        // Standard overload
     fun loadUserFavorites(
         userId: Int
     ) {
@@ -321,8 +319,8 @@ class EventsViewModel : ViewModel() {
             .sorted()
     }
 
-        // Returns a list of all hosts in the event list with no duplicates
-        fun getHosts(): List<String> {
+    // Returns a list of all hosts in the event list with no duplicates
+    fun getHosts(): List<String> {
             // Searches the events list
             return _events
                 // For each event in the list, get the host name
